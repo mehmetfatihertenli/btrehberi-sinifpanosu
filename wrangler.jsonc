@@ -3,12 +3,22 @@
   "name": "btrehberi-sinifpanosu",
   "compatibility_date": "2026-10-01",
   "main": "sunucu.js",
+  "durable_objects": {
+    "bindings": [
+      { "name": "KANAL", "class_name": "Kanal" },
+      { "name": "KANAL_SINIR", "class_name": "KanalSinir" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Kanal", "KanalSinir"] }
+  ],
   "assets": {
     "directory": "./",
     "not_found_handling": "404-page",
     "binding": "ASSETS",
     "run_worker_first": [
-      "/indir/*.deb"
+      "/indir/*.deb",
+      "/kagit-piyano/kanal"
     ]
   },
   "routes": [

@@ -93,13 +93,39 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
 #keys .on{background:var(--sun)}
 #keys .b.on{border:3px solid var(--ink);border-top:0}
 #keys .aim{background:#5cc4ee}
+#scene{position:absolute;inset:0;background:#07080b;overflow:hidden}
+#scene video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s,transform 1.4s;filter:brightness(.8)}
+#scene video.var{opacity:1}
+#stage3d{position:absolute;inset:0}
+#stage3d canvas{cursor:default;touch-action:auto}
+#scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,transparent 45%,#000a 100%)}
+#cam.pip{inset:auto 14px 14px auto;width:min(26%,300px);aspect-ratio:16/9;border:3px solid var(--ink);border-radius:15px;overflow:hidden;z-index:3}
+#pair{position:absolute;inset:0;z-index:4;display:grid;place-items:center;padding:14px;overflow:auto;background:#07080b99}
+.card{background:var(--white);border:3px solid var(--ink);border-radius:20px;box-shadow:0 5px 0 var(--ink);padding:18px 22px 20px;display:grid;grid-template-columns:auto 1fr;gap:6px 24px;align-items:center;max-width:660px}
+.card h2,.card .wide{grid-column:1/-1;margin:0}
+#qr{width:clamp(130px,24vh,210px)}#qr svg{display:block;width:100%}
+#pair p{font-size:17px;font-weight:600}
+#code{font-size:clamp(44px,8vh,76px);font-weight:800;line-height:1.1;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+.chip{position:absolute;left:14px;top:14px;z-index:3;display:flex;gap:9px;flex-wrap:wrap}
+.chip button{font-size:14px;padding:4px 12px 3px}
+#info{z-index:3}
+main:fullscreen{background:#07080b}
+#codeIn{width:100%;border:3px solid var(--ink);border-radius:13px;padding:7px 12px 5px;font-size:24px;font-weight:800;letter-spacing:.2em;color:var(--ink);text-align:center;background:var(--white)}
+#codeIn:focus{background:#fff3c4}
+#joinBox{display:none}
+@media(pointer:coarse),(max-width:820px){#joinBox{display:block}}
+body.tel{display:block;overflow:hidden;height:100%;background:var(--ink)}
+body.tel header,body.tel aside,body.tel #keys{display:none}
+body.tel main{height:100dvh;border:0}body.tel .stage{height:auto;min-height:0;flex:1}
+#telBar{display:none}
+body.tel #telBar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px 10px;background:var(--sky);border-bottom:3px solid var(--ink);font-weight:800;font-size:17px}
 .steps{padding-left:20px;font-weight:500}
 .steps li{margin-top:6px}
 .steps li:first-child{margin-top:0}
 aside .wide{width:100%;margin-top:12px}
 dl.stat{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-weight:600}
 dl.stat dd{font-weight:800;text-align:right}
-@media(max-width:820px){.stage{height:56vh;min-height:300px}main{border-bottom:3px solid var(--ink)}#keys{height:120px}body{display:flex;flex-direction:column}main{order:1}aside{order:2}#info p{font-size:15px;padding:4px 11px 2px}}
+@media(max-width:820px){.card{grid-template-columns:1fr;justify-items:center;text-align:center}#cam.pip{width:42%}#joinBox{order:-1}.stage{height:56vh;min-height:300px}main{border-bottom:3px solid var(--ink)}#keys{height:120px}body{display:flex;flex-direction:column}main{order:1}aside{order:2}#info p{font-size:15px;padding:4px 11px 2px}}
 </style>
 </head>
 <body>
@@ -109,11 +135,17 @@ dl.stat dd{font-weight:800;text-align:right}
   </div>
   <div class="actions">
     <button id="camBtn">Kamerayı aç</button>
-    <button class="btn-pro" id="pdfBtn">PDF indir</button>
+    <button id="pdfBtn">PDF indir</button>
+    <button class="btn-pro" id="goBtn">Uygulamayı başlat</button>
   </div>
 </header>
 
 <aside>
+  <section id="joinBox">
+    <h2><label for="codeIn">Akıllı tahtaya bağlan</label></h2>
+    <form id="joinForm"><input id="codeIn" inputmode="numeric" autocomplete="off" maxlength="5" pattern="[0-9]{5}" placeholder="12345" required><button class="btn-pro wide">Bağlan ve kamerayı aç</button></form>
+    <p class="hint">Kod, tahtada "Uygulamayı başlat"a basınca çıkar.</p>
+  </section>
   <section>
     <h2>Kaç kâğıt?</h2>
     <div class="seg" id="count"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button></div>
@@ -131,14 +163,30 @@ dl.stat dd{font-weight:800;text-align:right}
       <li>PDF'i A4 yatay yazdır.</li>
       <li>Son kâğıt hariç hepsini sağdaki kesik çizgiden kes.</li>
       <li>Kestiğin kenarı sıradaki kâğıdın sol boşluğunun üstüne yapıştır.</li>
-      <li>Kamerayı öğrencinin karşısına, biraz yukarıya sabitle. Bütün köşe işaretleri görünsün.</li>
+      <li>Kamerayı öğrencinin karşısına, biraz yukarıya sabitle. Bütün köşe işaretleri ve öğrencinin bileği görünsün.</li>
     </ol>
+  </section>
+  <section>
+    <h2>Sahne</h2>
+    <div class="seg" id="back"><button data-v="bos">Boşluk</button><button data-v="somine">Şömine</button></div>
+    <div class="seg" id="back2" style="margin-top:9px"><button data-v="yagmur">Yağmur</button><button data-v="veranda">Veranda</button></div>
+    <h2 style="margin-top:16px">Eller</h2>
+    <div class="seg" id="hands"><button data-v="tek">Tek el</button><button data-v="iki">İki el</button><button data-v="yok">Gizle</button></div>
+    <h2 style="margin-top:16px">Bakış</h2>
+    <div class="seg" id="look"><button data-v="on">Önden</button><button data-v="yan">Yandan</button><button data-v="uzak">Uzaktan</button></div>
+    <h2 style="margin-top:16px">Fon müziği</h2>
+    <div class="seg" id="music"><button data-v="1">Açık</button><button data-v="0">Kapalı</button></div>
+    <h2 style="margin-top:16px">Ateş ve yağmur sesi</h2>
+    <div class="seg" id="amb"><button data-v="1">Açık</button><button data-v="0">Kapalı</button></div>
+    <div class="field"><label for="vol">Fon sesi</label><input type="range" id="vol" min="0" max="100"></div>
   </section>
   <section>
     <h2>Basma algısı</h2>
     <div class="seg" id="mode"><button data-v="hit">Vurunca</button><button data-v="dwell">Bekleyince</button></div>
-    <h2 style="margin-top:16px">Hassasiyet</h2>
-    <div class="seg" id="sens"><button data-v="22">Az</button><button data-v="14">Orta</button><button data-v="8">Çok</button></div>
+    <div id="waitBox"><h2 style="margin-top:16px">Ne kadar beklesin?</h2>
+    <div class="seg" id="wait"><button data-v="150">0,15</button><button data-v="300">0,3</button><button data-v="500">0,5</button><button data-v="800">0,8 sn</button></div></div>
+    <div id="sensBox"><h2 style="margin-top:16px">Hassasiyet</h2>
+    <div class="seg" id="sens"><button data-v="22">Az</button><button data-v="14">Orta</button><button data-v="8">Çok</button></div></div>
     <h2 style="margin-top:16px">Hangi parmak?</h2>
     <div class="seg" id="tips"><button data-v="one">İşaret parmağı</button><button data-v="all">Beş parmak</button></div>
     <div id="devBox" hidden><h2 style="margin-top:16px"><label for="dev">Kamera</label></h2><select id="dev"></select></div>
@@ -154,9 +202,13 @@ dl.stat dd{font-weight:800;text-align:right}
   </section>
 </aside>
 
-<main>
+<main id="main">
+  <div id="telBar"><span id="telMsg" role="status">Bağlanıyor</span><button id="telOff">Bağlantıyı kes</button></div>
   <div class="stage">
     <div id="pages"><div id="strip" role="img" aria-label="Yan yana yapışmış piyano kâğıtları"></div></div>
+    <div id="scene" hidden><video id="bgv" loop muted playsinline></video><div id="stage3d" role="img" aria-label="Piyano çalan eller"></div></div>
+    <div class="chip" id="chip" hidden><button id="pairBtn">Telefon kodu</button><button id="fullBtn">Tam ekran</button><button id="quitBtn">Sahneyi kapat</button></div>
+    <div id="pair" hidden><div class="card"><h2>Telefonu bağla</h2><div id="qr"></div><div><p>Karekodu telefonla okut. Ya da aynı sayfayı telefonda açıp bu kodu yaz:</p><div id="code" aria-live="polite">.....</div><p id="pairMsg"></p></div><button class="wide" id="noTel">Telefonsuz devam et</button></div></div>
     <div id="cam" hidden><canvas id="view" aria-label="Kamera görüntüsü"></canvas></div>
     <div id="info" role="status"><p id="msg" hidden></p></div>
   </div>
@@ -164,9 +216,11 @@ dl.stat dd{font-weight:800;text-align:right}
 </main>
 <video id="video" playsinline muted hidden></video>
 
+<script src="karekod.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
+const scene = { on: false }, link = { rol: '', no: 0, tek: 0, es: false, yolla() { } };
 
 /* ---------- Kâğıt ölçüleri (mm). Baskı ve kamera aynı sayıları kullanır. ---------- */
 const PW = 297, PH = 210, X0 = 8.5, KW = 40, KY = 36, KH = 138, X1 = X0 + 7 * KW, BW = 22, BH = 86, M = 24;
@@ -194,13 +248,16 @@ const CODES = (() => {
 })();
 
 /* ---------- Ayarlar ---------- */
-const DEF = { count: '3', names: '1', ink: '1', mode: 'hit', sens: '14', tips: 'one' };
-const S = { ...DEF };
-try { const k = JSON.parse(localStorage.getItem('kagit-piyano') || '{}'); for (const a in DEF) if (document.querySelector(`#${a} [data-v="${CSS.escape(String(k[a]))}"]`)) S[a] = String(k[a]); } catch { }
-for (const a in DEF) $(a).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S[a] = b.dataset.v; try { localStorage.setItem('kagit-piyano', JSON.stringify(S)); } catch { } apply(a); });
+const DEF = { count: '3', names: '1', ink: '1', mode: 'hit', wait: '300', sens: '14', tips: 'one', back: 'somine', hands: 'iki', look: 'on', music: '0', amb: '1', vol: '45' };
+const S = { ...DEF }, seg = a => [...document.querySelectorAll(a === 'back' ? '#back button, #back2 button' : `#${a} button`)];
+try { const k = JSON.parse(localStorage.getItem('kagit-piyano') || '{}'); for (const a in DEF) if (a === 'vol' ? k[a] >= 0 && k[a] <= 100 : seg(a).some(b => b.dataset.v === String(k[a]))) S[a] = String(k[a]); } catch { }
+const save = () => { try { localStorage.setItem('kagit-piyano', JSON.stringify(S)); } catch { } };
+for (const a in DEF) if (a !== 'vol') for (const b of seg(a)) b.onclick = () => { S[a] = b.dataset.v; save(); apply(a); };
+$('vol').value = S.vol; $('vol').oninput = e => { S.vol = e.target.value; save(); fonSes(); };
 
 function apply(what) {
-  for (const a in DEF) for (const b of $(a).children) b.setAttribute('aria-pressed', b.dataset.v === S[a]);
+  for (const a in DEF) if (a !== 'vol') for (const b of seg(a)) b.setAttribute('aria-pressed', b.dataset.v === S[a]);
+  if (['back', 'hands', 'look', 'music', 'amb'].includes(what)) return sceneSet();
   if (!what || ['count', 'names', 'ink'].includes(what)) {
     const list = SHEETS[S.count];
     $('size').textContent = `${list.length} oktav, yapışınca yaklaşık ${Math.round((list.length * 280 + 17) / 10)} cm.` + (+S.count > 3 ? ' Kamera uzakta kalacağı için parmağı bulması zorlaşır.' : '');
@@ -208,6 +265,7 @@ function apply(what) {
     $('strip').replaceChildren(...list.map((p, i) => pageCanvas(p, i, list.length, 3)));
     if (!cam.on) buildKeys(list);
   }
+  $('waitBox').hidden = S.mode !== 'dwell'; $('sensBox').hidden = S.mode !== 'hit';
   tracks.clear();
 }
 
@@ -264,10 +322,15 @@ $('pdfBtn').onclick = async () => {
 };
 
 /* ---------- Ses ---------- */
-let ac;
-function sound() { ac ||= new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); if (ac.state === 'suspended') ac.resume(); return ac; }
+let ac, hall;
+function sound() { ac ||= new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); if (ac.state === 'suspended') ac.resume();
+  if (!hall) {   // kısa salon yankısı
+    hall = ac.createConvolver(); const n = ac.sampleRate * 1.8 | 0, b = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.2; }
+    hall.buffer = b; const g = ac.createGain(); g.gain.value = .16; hall.connect(g).connect(ac.destination);
+  }
+  return ac; }
 function play(m) {
-  const a = sound(), t = a.currentTime, f = 440 * 2 ** ((m - 69) / 12), out = a.createGain(); out.gain.value = .32; out.connect(a.destination);
+  const a = sound(), t = a.currentTime, f = 440 * 2 ** ((m - 69) / 12), out = a.createGain(); out.gain.value = .32; out.connect(a.destination); if (scene.on) out.connect(hall);
   const life = 2.6 - (m - 36) / 40;
   [1, .5, .28, .14, .08].forEach((v, i) => {
     const fr = f * (i + 1) * (1 + .0004 * (i + 1) ** 2); if (fr > 9000) return;
@@ -275,6 +338,26 @@ function play(m) {
     o.frequency.value = fr; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .004); g.gain.exponentialRampToValueAtTime(v * .35, t + d * .25); g.gain.exponentialRampToValueAtTime(.0005, t + d);
     o.connect(g).connect(out); o.start(t); o.stop(t + d + .05);
   });
+}
+
+/* Fon müziği ve ortam sesi: dosya yok, tarayıcıda üretilir */
+const fon = { m: null, a: null, kind: '', timer: 0, i: 0 };
+const CHORDS = [[48, 55, 64, 71], [45, 52, 60, 67], [41, 53, 60, 69], [43, 50, 59, 67], [40, 52, 59, 67], [41, 48, 57, 64]];
+function pad() {
+  const a = ac, t = a.currentTime + .1; for (const m of CHORDS[fon.i++ % CHORDS.length]) for (const d of [-4, 4]) {
+    const o = a.createOscillator(), g = a.createGain(); o.type = 'triangle'; o.frequency.value = 440 * 2 ** ((m - 69) / 12); o.detune.value = d; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05, t + 3); g.gain.setValueAtTime(.05, t + 6); g.gain.linearRampToValueAtTime(0, t + 10.5); o.connect(g).connect(fon.lp); o.start(t); o.stop(t + 10.6);
+  }
+}
+function noise(sec, f) { const b = ac.createBuffer(2, ac.sampleRate * sec, ac.sampleRate); for (let c = 0; c < 2; c++) f(b.getChannelData(c)); const s = ac.createBufferSource(); s.buffer = b; s.loop = true; return s; }
+function rainSrc() { return noise(6, d => { let a = 0, b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; a = .985 * a + .12 * w; b = .6 * b + .4 * w; d[i] = a * .16 + b * .07; if (Math.random() < .0009) for (let j = 0, v = Math.random() * .16; j < 140 && i + j < d.length; j++) d[i + j] += (Math.random() * 2 - 1) * v * (1 - j / 140); } }); }
+function fireSrc() { return noise(9, d => { let a = 0; for (let i = 0; i < d.length; i++) { a = .995 * a + .05 * (Math.random() * 2 - 1); d[i] = a * .22; } for (let n = 0; n < 85; n++) { const i = Math.random() * (d.length - 4000) | 0, L = 60 + Math.random() * 700 | 0, v = .08 + Math.random() ** 3 * .5; for (let j = 0; j < L; j++) d[i + j] += (Math.random() * 2 - 1) * v * (1 - j / L) ** 3; } }); }
+function fonSes() {
+  if (!ac) return; const v = (S.vol / 100) ** 1.6, t = ac.currentTime;
+  if (!fon.m) { fon.lp = ac.createBiquadFilter(); fon.lp.frequency.value = 900; fon.m = ac.createGain(); fon.m.gain.value = 0; fon.lp.connect(fon.m).connect(ac.destination); fon.m.connect(hall); fon.a = ac.createGain(); fon.a.gain.value = 0; fon.a.connect(ac.destination); }
+  const mus = scene.on && S.music === '1', kind = scene.on && S.amb === '1' ? { somine: 'f', yagmur: 'r', veranda: 'fr' }[S.back] || '' : '';
+  fon.m.gain.setTargetAtTime(mus ? v * 1.6 : 0, t, .5); fon.a.gain.setTargetAtTime(kind ? v * 1.3 : 0, t, .4);
+  if (mus && !fon.timer) { pad(); fon.timer = setInterval(pad, 7500); } else if (!mus && fon.timer) { clearInterval(fon.timer); fon.timer = 0; }
+  if (kind !== fon.kind) { fon.src?.forEach(s => s.stop()); fon.src = [...kind].map(k => { const s = k === 'f' ? fireSrc() : rainSrc(); s.connect(fon.a); s.start(); return s; }); fon.kind = kind; }
 }
 
 /* ---------- Ekrandaki tuşlar ---------- */
@@ -288,7 +371,8 @@ $('keys').addEventListener('pointerdown', e => { const k = e.target.closest('[da
 const keyEl = m => $('keys').querySelector(`[data-m="${m}"]`);
 const lit = new Map();
 function press(m, fromCam) {
-  play(m); $('sNote').textContent = noteName(m); lit.set(m, performance.now() + 350);
+  if (link.rol === 'telefon') { link.yolla({ t: 'n', m }); lit.set(m, performance.now() + 350); return; }
+  play(m); if (scene.on) window.Sahne?.bas(m); $('sNote').textContent = noteName(m); lit.set(m, performance.now() + 350);
   const el = keyEl(m); if (el) { el.classList.add('on'); clearTimeout(el.t); el.t = setTimeout(() => el.classList.remove('on'), 350); }
   if (fromCam && test) testHit(m);
 }
@@ -296,11 +380,12 @@ function press(m, fromCam) {
 /* ---------- 10 nota testi ---------- */
 let test = null;
 $('testBtn').onclick = () => { if (test) return endTest(false); test = { i: 0, ok: 0, miss: [], m: 0, t: 0 }; sound(); $('testBtn').textContent = 'Testi bitir'; nextNote(); };
+function askNote() { if (!cam.on) say(`${test.i + 1}. nota: ${noteName(test.m)}`, 'ok'); }
 function nextNote() {
   document.querySelector('#keys .aim')?.classList.remove('aim');
   if (test.i === 10) return endTest(true);
   const all = [...$('keys').querySelectorAll('.w')].map(d => +d.dataset.m).filter(m => m !== test.m);
-  test.m = all[Math.random() * all.length | 0]; test.t = performance.now(); keyEl(test.m).classList.add('aim');
+  test.m = all[Math.random() * all.length | 0]; test.t = performance.now(); keyEl(test.m).classList.add('aim'); askNote();
 }
 function testHit(m) {
   if (performance.now() - test.t < 500) return;   // önceki basışın devamı sayılmasın
@@ -309,6 +394,7 @@ function testHit(m) {
 }
 function endTest(done) {
   document.querySelector('#keys .aim')?.classList.remove('aim'); const r = test; test = null; $('testBtn').textContent = 'Testi başlat';
+  say('');
   if (done) { hold = performance.now() + 15000; say(`10 notanın ${r.ok} tanesi doğru.` + (r.miss.length ? ` Yanlışlar: ${r.miss.join(', ')}.` : ''), 'ok'); }
 }
 
@@ -406,7 +492,7 @@ function loadHands() {
 $('camBtn').onclick = () => cam.on ? stopCam() : startCam();
 $('dev').onchange = () => startCam($('dev').value);
 async function startCam(id) {
-  stopCam(); sound(); const run = ++cam.run; cam.on = true; $('camBtn').textContent = 'Kamerayı kapat'; $('cam').hidden = false; $('pages').hidden = true; say('Kamera açılıyor.');
+  stopCam(); if (link.rol !== 'telefon') sound(); const run = ++cam.run; cam.on = true; $('camBtn').textContent = 'Kamerayı kapat'; $('cam').hidden = false; $('cam').classList.toggle('pip', scene.on); $('pages').hidden = true; say('Kamera açılıyor.');
   const fail = t => { if (run === cam.run) { stopCam(); say(t, 'err'); } };
   if (!navigator.mediaDevices?.getUserMedia) return fail('Kamera burada açılmıyor. Sayfayı https ile başlayan bir adresten aç.');
   let st;
@@ -427,8 +513,8 @@ async function startCam(id) {
 }
 function stopCam() {
   cam.run++; cam.on = false; video.srcObject?.getTracks().forEach(t => { t.onended = null; t.stop(); }); video.srcObject = null;
-  cam.pages.clear(); cam.box = null; cam.lastScan = 0; tracks.clear(); prev = null; hold = 0; if (test) endTest(false);
-  $('testBtn').disabled = true; $('cam').hidden = true; $('pages').hidden = false; $('camBtn').textContent = 'Kamerayı aç'; $('sPages').textContent = 'yok'; $('sFps').textContent = '0'; say(''); buildKeys(SHEETS[S.count]);
+  cam.pages.clear(); cam.box = null; cam.lastScan = 0; tracks.clear();  prev = null; hold = 0; if (test) endTest(false);
+  $('testBtn').disabled = !link.es; $('cam').hidden = true; $('pages').hidden = scene.on; $('camBtn').textContent = 'Kamerayı aç'; $('sPages').textContent = 'yok'; $('sFps').textContent = '0'; say(''); buildKeys(SHEETS[S.count]); sceneRange();
 }
 
 function scan(W, H) {
@@ -441,10 +527,10 @@ function scan(W, H) {
     const Hm = fitH(a, b); if (!Hm) continue;
     const up = lift(Hm, W, H, 8), hi = lift(Hm, W, H, 18), o = map(Hm, 148, 105), l = map(Hm, 10, 120), r = map(Hm, 287, 120);
     const px = Math.hypot(r[0] - l[0], r[1] - l[1]) / 277, u0 = map(up, 148, 105), u1 = map(hi, 148, 105);
-    cam.pages.set(p, { H: Hm, up, hi, tip: inv(up), px, mid: map(Hm, 148, 130), tilt: Math.hypot(u1[0] - u0[0], u1[1] - u0[1]) / 10 / px, o });
+    cam.pages.set(p, { H: Hm, up, hi, tip: inv(up), tipHi: inv(hi), px, mid: map(Hm, 148, 130), tilt: Math.hypot(u1[0] - u0[0], u1[1] - u0[1]) / 10 / px, o });
   }
-  const list = [...cam.pages.keys()].sort(); if (list.length && list.join() !== shown) { if (test) endTest(false); buildKeys(list); }
-  $('sPages').textContent = list.length || 'yok';
+  const list = [...cam.pages.keys()].sort(); if (list.length && list.join() !== shown) { if (test) endTest(false); buildKeys(list); sceneRange(); }
+  $('sPages').textContent = list.length || 'yok'; if (list.join() !== link.sent) { link.sent = list.join(); link.yolla({ t: 's', k: list }); }
 }
 
 function motion(W, H) {   // hareketin en çok olduğu kâğıt
@@ -468,15 +554,18 @@ function frame() {
     let box = cam.box; const mv = motion(W, H);
     if (!box) { const ids = [...cam.pages.keys()], p = mv ?? ids[cam.turn++ % ids.length], P = cam.pages.get(p); box = { x: P.mid[0], y: P.mid[1], s: P.px * 340 }; }
     cg.fillStyle = '#888'; cg.fillRect(0, 0, 448, 448); cg.drawImage(video, box.x - box.s / 2, box.y - box.s / 2, box.s, box.s, 0, 0, 448, 448);
-    const lm = cam.hands.detect(crop).landmarks[0];
+    const res = cam.hands.detect(crop), lm = res.landmarks[0];
     if (lm) {
       const at = q => [box.x + (q.x - .5) * box.s, box.y + (q.y - .5) * box.s], all = lm.map(at), xs = all.map(q => q[0]), ys = all.map(q => q[1]);
       const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2, P = near(cx, cy);
+      // Bilek kadraj dışındaysa el boyu tam ölçülemez
+      cam.size = handSize(all, res.worldLandmarks[0]); cam.whole = [0, 5, 9, 17].every(i => all[i][0] > W * .05 && all[i][0] < W * .95 && all[i][1] > H * .05 && all[i][1] < H * .95);
       cam.box = { x: cx, y: cy, s: P.px * 340 }; cam.handAt = now;
       tips = (S.tips === 'one' ? [8] : [4, 8, 12, 16, 20]).map(i => [i, all[i]]);
     } else if (now - cam.handAt > 250) { cam.box = null; tracks.clear(); }
   }
   for (const [i, q] of tips) step(i, q, now);
+  follow(tips, now);
   draw(tips);
   cam.fps += (1000 / Math.max(1, now - (cam.t || now - 33)) - cam.fps) * .1; cam.t = now; $('sFps').textContent = Math.round(cam.fps);
   if (now < hold) return;
@@ -484,20 +573,51 @@ function frame() {
   if (!cam.pages.size) say(cam.marks ? 'Bazı köşe işaretleri görünmüyor. Kâğıdın tamamı görünsün.' : 'Kâğıt aranıyor. Köşe işaretleri görünsün.');
   else if (test) say(`${test.i + 1}. nota: ${noteName(test.m)}`, 'ok');
   else if (flat && S.mode === 'hit') say('Kamera çok tepeden bakıyor. Biraz öne eğ.');
-  else say(tips.length ? '' : 'Hazır. Kâğıttaki tuşa bas.');
+  else say(tips.length || scene.on ? '' : 'Hazır. Kâğıttaki tuşa bas.');
 }
+/* Parmağın yeri: sahnedeki el onu takip eder. Telefonda saniyede en çok 10 kez gönderilir. */
+let folT = 0, wasDown = false;
+function follow(tips, now) {
+  const down = [...tracks.values()].some(t => t.down); if (wasDown && !down) link.rol === 'telefon' ? link.yolla({ t: 'b' }) : window.Sahne?.birak(); wasDown = down;
+  if (!tips.length || now - folT < 100) return; folT = now; const q = (tips.find(t => t[0] === 8) || tips[0])[1]; let best, m = 1e9;
+  for (const [p, P] of cam.pages) { const [x, y] = map(P.tip, ...q), d = Math.max(0, X0 - x, x - X1); if (d < m) { m = d; best = [p * 280 + x - X0, y]; } }
+  if (!best || m > 60) return; link.rol === 'telefon' ? link.yolla({ t: 'p', x: Math.round(best[0]), y: Math.round(best[1]) }) : hover(...best);
+}
+function hover(x, y) { if (scene.on) window.Sahne?.gez(x / KW - .5 - 14, Math.min(1, Math.max(0, (KY + BH + 12 - y) / 40))); }
 function near(x, y) { let b, m = 1e9; for (const P of cam.pages.values()) { const d = Math.hypot(P.mid[0] - x, P.mid[1] - y); if (d < m) { m = d; b = P; } } return b; }
 
 function keyAt(q) {   // resim noktası -> tuş
   for (const [p, P] of cam.pages) {
     const [x, y] = map(P.tip, q[0], q[1]); if (x < X0 || x >= X1 || y < KY - 4 || y > KY + KH + 6) continue;
-    if (y < KY + BH) for (const [e, s] of BLACK) if (Math.abs(x - X0 - e * KW) < BW / 2) return midi(p, s);
+    if (y < KY + BH + 7) for (const [e, s] of BLACK) if (Math.abs(x - X0 - e * KW) < BW / 2 + 2) return midi(p, s);
     return midi(p, SEMI[(x - X0) / KW | 0]);
   }
   return null;
 }
 
-/* Basma: parmak iner ve durur. Yükseklik, kameranın eğik bakışından hesaplanır. */
+/* Elin resimdeki büyüklüğü (piksel / metre). El kameraya yaklaşınca büyür. */
+function handSize(q, w) {
+  const v = [[0, 5], [0, 9], [0, 17], [5, 17], [5, 9], [9, 17]].map(([a, b]) => Math.hypot(q[a][0] - q[b][0], q[a][1] - q[b][1]) / Math.max(.012, Math.hypot(w[a].x - w[b].x, w[a].y - w[b].y))).sort((a, b) => a - b);
+  return (v[2] + v[3]) / 2;
+}
+/* El boyunun, parmağın masada göründüğü yere göre büyüklüğü. El havalandıkça artar, ileri uzanınca değişmez.
+   Dönen değer: [log oran, 1 birim oranın kaç mm yükseklik ettiği] */
+function rise(P, mx, my, q) {
+  const z = P.up[6] * mx + P.up[7] * my + P.up[8], [hx, hy] = map(P.tipHi, q[0], q[1]), dz = Math.max(.3, (z - (P.hi[6] * hx + P.hi[7] * hy + P.hi[8])) / 10);
+  return [Math.log(cam.size * z), z / dz];
+}
+
+/* Bekleyince modunda parmak havada mı? Son basışların yüksekliği masa sayılır; el kaybolunca unutulur, çünkü yeni elin boyu farklı olabilir. */
+const low = { l: [], t: 0 };
+function height(t, now) { const l = t.h.filter(a => now - a[0] < 130); return cam.whole && l.length > 1 ? l.reduce((a, b) => a + b[3], 0) / l.length : null; }
+function high(t, now, mm) {
+  if (Math.abs(now - low.t) > 2500) low.l = []; low.t = now; const z = height(t, now); if (z === null || low.l.length < 2) return false;
+  const s = [...low.l].sort((a, b) => a - b); return (z - s[s.length > 3 ? 1 : 0]) * mm > 20;
+}
+
+/* Basma: parmak iner ve durur. Yükseklik, kameranın eğik bakışından hesaplanır.
+   Elin ileri uzanması da inişe benzer; o yüzden duruş beklenir ve el boyuna da bakılır. */
+const REAL = { 22: .7, 14: .6, 8: .25 };   // hassasiyete göre inişin ne kadarı el boyunda da görülmeli
 function step(id, raw, now) {
   let t = tracks.get(id); if (!t) { tracks.set(id, { q: raw, s: 0, h: [], down: false, at: raw, since: now, t: now }); return; }
   const P = near(...raw), q = [t.q[0] + (raw[0] - t.q[0]) * .65, t.q[1] + (raw[1] - t.q[1]) * .65], dt = Math.max(8, now - t.t) / 1000, dx = q[0] - t.q[0], dy = q[1] - t.q[1];
@@ -505,16 +625,25 @@ function step(id, raw, now) {
   const r = map(P.up, mx + 10, my), ex = (r[0] - a[0]) / 10, ey = (r[1] - a[1]) / 10, D = ex * uy - ey * ux, min = .25 * P.px * Math.hypot(ex, ey);   // yana kayma yükseklik sayılmasın
   t.s += (ex * dy - ey * dx) / (Math.abs(D) < min ? min * Math.sign(D || 1) : D); t.q = q; t.t = now;
   const speed = Math.hypot(dx, dy) / P.px / dt, T = +S.sens;
-  t.h.push([now, t.s, speed]); while (now - t.h[0][0] > 400) t.h.shift();
+  const [z, mm] = rise(P, mx, my, q); t.h.push([now, t.s, speed, z]); while (now - t.h[0][0] > 400) t.h.shift();
   if (S.mode === 'dwell') {
     const far = Math.hypot(q[0] - t.at[0], q[1] - t.at[1]) / P.px;
     if (far > 14) { t.at = q; t.since = now; t.down = false; }
-    else if (!t.down && now - t.since > 300) { const m = keyAt(q); if (m !== null) { t.down = true; press(m, true); } }
+    else if (!t.down && now - t.since > Math.min(130, +S.wait) && high(t, now, mm) && now - t.since < +S.wait + 450) return;   // masanın üstünde bekliyor, daha basmadı
+    else if (!t.down && now - t.since > +S.wait) { const m = keyAt(q); if (m !== null) { const z = height(t, now); if (z !== null) low.l = [...low.l.slice(-5), z]; t.down = true; press(m, true); } }
     return;
   }
-  if (t.down) { t.base = Math.min(t.base, t.s); if (t.s - t.base > T * .6) { t.down = false; t.h = [[now, t.s, speed]]; } return; }
-  let peak = -1e9, fast = 0; for (const [, s, v] of t.h) { peak = Math.max(peak, s); fast = Math.max(fast, v); }
-  if (peak - t.s > T && speed < Math.max(60, fast * .35)) { const m = keyAt(q); if (m !== null) { t.down = true; t.base = t.s; press(m, true); } }
+  if (t.down) { t.base = Math.min(t.base, t.s); if (t.s - t.base > T * .6) { t.down = false; t.h = [[now, t.s, speed, z]]; } return; }
+  let peak = -1e9, fast = 0, at = now; for (const [w, s, v] of t.h) { if (s >= peak) { peak = s; at = w; } fast = Math.max(fast, v); }
+  if (t.wait) {   // indi; gerçekten durdu mu?
+    if (speed > Math.max(110, t.fast * .5)) { t.wait = 0; return; }
+    if (now - t.wait < 55) return;
+    const l = t.h.filter(a => a[0] >= t.wait), z1 = l.reduce((a, b) => a + b[3], 0) / l.length;
+    t.wait = 0; if (REAL[S.sens] && t.n0 > 1 && l.length > 1 && (t.z0 - z1) * mm < t.drop * REAL[S.sens] * (t.seen && cam.whole ? 1 : .03)) { t.h = [[now, t.s, speed, z]]; return; }   // iniş değil, uzanma
+    const m = keyAt(q); if (m !== null) { t.down = true; t.base = t.s; press(m, true); }
+    return;
+  }
+  if (peak - t.s > T && speed < Math.max(60, fast * .35)) { t.wait = now; t.fast = fast; t.drop = peak - t.s; t.seen = cam.whole; const o = t.h.filter(a => Math.abs(a[0] - at) < 70); t.n0 = o.length; t.z0 = o.reduce((a, b) => a + b[3], 0) / o.length; }
 }
 
 function draw(tips) {
@@ -529,6 +658,74 @@ function draw(tips) {
   }
   for (const [, q] of tips) { vg.beginPath(); vg.arc(q[0], q[1], lw * 5, 0, 7); vg.fillStyle = '#d9283f'; vg.fill(); vg.strokeStyle = '#fff'; vg.stroke(); }
 }
+
+/* ---------- Sahne ---------- */
+const sceneRange = () => { if (!scene.on || !shown) return; const p = shown.split(',').map(Number); window.Sahne?.set({ alan: [(p[0] - 2) * 7, (p.at(-1) - 2) * 7 + 6] }); };
+function sceneSet() {
+  if (!scene.on) return; const v = $('bgv'), src = S.back === 'bos' ? '' : `arka/${S.back}.mp4`;
+  if (v.dataset.s !== src) { v.dataset.s = src; v.classList.remove('var'); if (src) { v.src = src; v.oncanplay = () => v.classList.add('var'); v.play().catch(() => { }); } else { v.removeAttribute('src'); v.load(); } }
+  v.style.transform = `translateY(${({ somine: { on: -50, yan: -42 }, yagmur: { on: -34, yan: -26 }, veranda: { on: -36, yan: -30 } }[S.back] || {})[S.look] || 0}%)`;   // piyano manzarayı kapatmasın
+  window.Sahne?.set({ isik: S.back, el: S.hands, kamera: S.look }); fonSes();
+}
+let sceneJs;
+const loadScene = () => sceneJs ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'sahne.js'; s.onload = ok; s.onerror = () => { sceneJs = null; no(new Error('sahne.js')); }; document.head.append(s); }).then(() => Sahne.kur($('stage3d')));
+async function openScene() {
+  sound(); scene.on = true; $('scene').hidden = $('chip').hidden = false; $('pages').hidden = true; $('cam').classList.add('pip'); $('goBtn').disabled = true; say('Sahne hazırlanıyor.');
+  try { await loadScene(); } catch (e) { console.error(e); closeScene(); return say('3D sahne açılamadı. Bu tarayıcı ya da ekran kartı desteklemiyor olabilir.', 'err'); }
+  if (!scene.on) return; say(''); Sahne.basla(); sceneSet(); sceneRange(); if (!cam.on && !link.es) openPair();
+}
+function closeScene() { scene.on = false; window.Sahne?.dur(); $('scene').hidden = $('chip').hidden = $('pair').hidden = true; $('pages').hidden = cam.on; $('cam').classList.remove('pip'); $('goBtn').disabled = false; $('bgv').pause(); $('bgv').dataset.s = '-'; if (document.fullscreenElement) document.exitFullscreen(); if (link.rol === 'tahta') link.kes(); fonSes(); say(''); }
+$('goBtn').onclick = openScene; $('quitBtn').onclick = closeScene; $('noTel').onclick = () => { $('pair').hidden = true; }; $('pairBtn').onclick = openPair;
+$('fullBtn').onclick = () => document.fullscreenElement ? document.exitFullscreen() : $('main').requestFullscreen?.().catch(() => { });
+document.addEventListener('fullscreenchange', () => { $('fullBtn').textContent = document.fullscreenElement ? 'Tam ekrandan çık' : 'Tam ekran'; });
+
+/* ---------- Telefon ile tahta arasındaki bağlantı ---------- */
+const CLOSE = { 4404: 'Bu kodla açık bir tahta yok. Kodu kontrol et.', 4409: 'Bu tahtaya başka bir telefon bağlı.', 4410: 'Tahta bağlantıyı kapattı.' };
+link.baglan = function (rol, kod) {
+  this.kes(true); this.rol = rol; this.kod = kod; const no = ++this.no; if (!this.key || this.keyFor !== rol + kod) { this.key = crypto.randomUUID(); this.keyFor = rol + kod; }
+  const ws = this.ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/kagit-piyano/kanal?rol=${rol}&kod=${kod}&anahtar=${this.key}`); let nabiz, cevap = 0;
+  ws.onopen = () => { cevap = Date.now(); nabiz = setInterval(() => { if (Date.now() - cevap > 25000) return ws.close(); ws.send('ping'); }, 10000); };
+  ws.onmessage = e => { cevap = Date.now(); if (e.data === 'pong' || no !== this.no) return; let m; try { m = JSON.parse(e.data); } catch { return; } this.tek = 0; this.al(m); };
+  ws.onclose = e => {
+    clearInterval(nabiz); if (no !== this.no) return; this.es = false; linkState();
+    if (rol === 'tahta' && e.code === 4409 && !this.hazir) return openPair();   // kod başkasında, yenisini dene
+    if (CLOSE[e.code]) { const t = CLOSE[e.code]; this.kes(true); return rol === 'telefon' ? telStop(t) : pairSay(t); }
+    this.tek++; const s = Math.min(8000, 600 * 2 ** this.tek); if (rol === 'telefon') $('telMsg').textContent = 'Bağlantı koptu, yeniden deneniyor'; else pairSay('Bağlantı kurulamadı, yeniden deneniyor. İnternetini kontrol et.');
+    this.saat = setTimeout(() => no === this.no && this.baglan(rol, kod), s);
+  };
+};
+link.al = function (m) {
+  if (m.t === 'hazir') { this.hazir = true; this.es = m.es; this.sent = null; if (this.rol === 'tahta') pairSay('Telefon bekleniyor.'); }
+  else if (m.t === 'geldi') { this.es = true; this.sent = null; } else if (m.t === 'gitti') this.es = false;
+  else if (this.rol === 'tahta') {
+    if (m.t === 'n') press(m.m, true); else if (m.t === 'b') window.Sahne?.birak(); else if (m.t === 'p') hover(m.x, m.y);
+    else if (m.t === 's') { const l = m.k.sort(); $('sPages').textContent = l.length || 'yok'; if (l.length && l.join() !== shown) { if (test) endTest(false); buildKeys(l); sceneRange(); } }
+    return;
+  }
+  linkState();
+};
+link.yolla = function (v) { if (this.rol === 'telefon' && this.es && this.ws?.readyState === 1) this.ws.send(JSON.stringify(v)); };
+link.kes = function (sessiz) { this.no++; clearTimeout(this.saat); if (this.ws?.readyState === 1 && !sessiz && this.rol === 'tahta') this.ws.send('{"t":"son"}'); this.ws?.close(); this.ws = null; this.rol = ''; this.es = this.hazir = false; linkState(); };
+const pairSay = t => { $('pairMsg').textContent = t; };
+function linkState() {
+  if (link.rol === 'telefon') $('telMsg').textContent = link.es ? 'Tahtaya bağlı' : 'Tahta bekleniyor';
+  $('testBtn').disabled = !(link.es && link.rol === 'tahta') && !cam.on; $('pairBtn').textContent = link.es ? 'Telefon bağlı' : 'Telefon kodu';
+  if (link.rol === 'tahta' && link.es && !$('pair').hidden) { $('pair').hidden = true; hold = performance.now() + 4000; say('Telefon bağlandı.', 'ok'); setTimeout(() => { if (!test && !cam.on) say(''); }, 4000); }
+}
+function openPair() {
+  $('pair').hidden = false; if (!/^https?:/.test(location.protocol)) { $('qr').textContent = ''; $('code').textContent = '-----'; return pairSay('Telefon bağlantısı için sayfayı sitedeki adresinden aç.'); }
+  if (link.rol === 'tahta' && link.hazir) return;
+  const kod = String(10000 + crypto.getRandomValues(new Uint32Array(1))[0] % 90000); $('code').textContent = kod; $('qr').innerHTML = karekod(`${location.origin}${location.pathname}?kod=${kod}`); pairSay('Hazırlanıyor.'); link.baglan('tahta', kod);
+}
+
+/* Telefon tarafı */
+let lock;
+const wake = async () => { try { lock = await navigator.wakeLock?.request('screen'); } catch { } };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && link.rol === 'telefon') wake(); });
+$('joinForm').onsubmit = e => { e.preventDefault(); const k = $('codeIn').value.trim(); if (!/^[1-9]\d{4}$/.test(k)) { $('codeIn').focus(); return say('Kod 5 rakamdan oluşur.', 'err'); } if (scene.on) closeScene(); $('codeIn').blur(); document.body.classList.add('tel'); link.baglan('telefon', k); wake(); startCam(); };
+function telStop(t) { document.body.classList.remove('tel'); stopCam(); lock?.release().catch(() => { }); if (t) say(t, 'err'); }
+$('telOff').onclick = () => { link.kes(); telStop(''); };
+{ const k = new URLSearchParams(location.search).get('kod'); if (/^[1-9]\d{4}$/.test(k || '')) { $('codeIn').value = k; history.replaceState(null, '', location.pathname); say('Kod hazır. Aşağıdaki "Bağlan ve kamerayı aç"a bas.', 'ok'); setTimeout(() => $('joinForm').scrollIntoView({ block: 'center' }), 60); } }
 
 apply();
 document.fonts.load('800 20px "Baloo 2"', 'Kâğıt şığ').then(() => apply('names'));
