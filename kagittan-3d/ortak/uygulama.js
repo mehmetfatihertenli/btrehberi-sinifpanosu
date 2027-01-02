@@ -33,7 +33,7 @@ document.body.insertAdjacentHTML('beforeend', `
   </section>
   <section>
     <h2>Nasıl yapılır?</h2>
-    <ol class="steps"><li>Çıktıyı A4 yatay al. Yazıcıda "gerçek boyut" seçili olsun.</li><li>Öğrenci kâğıdı boyasın. Köşelerdeki siyah karelerin üstüne çizmesin.</li><li>Kâğıdı düz bir yere koy, dört köşesi de kamerada görünsün.</li><li>Kısa bir süre kıpırdatma. Kâğıt okununca 3D açılır.</li></ol>
+    <ol class="steps"><li>Çıktıyı A4 yatay al. Yazıcıda "gerçek boyut" seçili olsun.</li><li>Öğrenci kâğıdı boyasın. Köşelerdeki siyah karelerin üstüne çizmesin.</li><li>Kâğıdı düz bir yere koy, dört köşesi de kamerada görünsün. Telefonu dik de yan da tutabilirsin.</li><li>Kâğıt kendiliğinden okunur. Okunmazsa "Fotoğraf çek"e bas.</li></ol>
     <a class="site" href="https://btrehberilab.com.tr" target="_blank" rel="noopener">btrehberilab.com.tr</a>
   </section>
 </aside>
@@ -45,9 +45,9 @@ document.body.insertAdjacentHTML('beforeend', `
     <div class="chip" id="chip"><button id="fullBtn">Tam ekran</button><button id="kagitBtn" hidden>Boş kâğıdı göster</button><button id="yeniBtn" hidden>Yeniden oku</button></div>
     <div id="pair" hidden><div class="card"><h2>Telefonu kamera yap</h2><div id="qr"></div><div><p>Karekodu telefonla okut. Ya da aynı sayfayı telefonda açıp bu kodu yaz:</p><div id="code" aria-live="polite">.....</div><p id="pairMsg"></p><p class="hint"><a href="../#tripod" target="_blank">Telefon için tripod (3D baskı)</a></p></div><div class="wide duo"><button id="cutTel" hidden>Bağlantıyı kes</button><button id="noTel">Kapat</button></div></div></div>
     <div id="cam" hidden><canvas id="view" aria-label="Kamera görüntüsü"></canvas></div>
-    <button class="btn-pro" id="telOku">Şimdi oku</button>
     <div id="info" role="status"><p id="msg" hidden></p></div>
   </div>
+  <div id="telAlt"><div id="telKucuk"><div id="yonSec" role="group" aria-label="Kâğıdın duruşu"><button data-y="0" aria-pressed="true">Yatay</button><button data-y="1" aria-pressed="false">Dikey</button></div><button id="isikBtn" hidden aria-pressed="false">Işık</button><button id="kamBtn" hidden>Kamera değiştir</button></div><div id="telCek"><button class="btn-pro" id="cekBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5h4.200L9 5.500h6l1.800 3H21v11H3z"/><circle cx="12" cy="13.500" r="3.700"/></svg>Fotoğraf çek</button><button id="yukleBtn">Fotoğraf yükle</button></div></div>
   <div class="block" id="sonuc"><p id="sonucYazi" role="status"></p><div id="ek"></div></div>
 </main>
 <main id="menu"><h2 class="buyuk">${SINIF}. sınıf</h2><p class="altyazi">Dersi ve konuyu seç. Çıktıyı boyat, kameraya göster, tahtada üç boyutlu olsun.</p><h3>Ders</h3><div class="dersler" id="dersler"></div><h3 id="konuBas">Konu</h3><div class="konular" id="konular"></div><div id="yakinKutu"><h3>Hazırlanan konular</h3><ul class="yakin" id="yakin"></ul></div></main>
@@ -149,7 +149,16 @@ async function okut(im, ayni) {
   } catch (e) { console.error(e); say('Kâğıt okunurken bir sorun çıktı. Yeniden dene.', 'err', 5000); return 4; } finally { mesgul = false; }
 }
 $('ornekBtn').onclick = async () => { say('Örnek hazırlanıyor.'); const c = await Kagit.ornek(konu); await okut(c.getContext('2d').getImageData(0, 0, c.width, c.height)); if (innerWidth <= 820) $('main').scrollIntoView(); };
-$('foto').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; let b; try { b = await createImageBitmap(f); } catch { return say('Bu dosya açılamadı. JPG ya da PNG seç.', 'err', 5000); } const s = Math.min(1, 2400 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = b.width * s | 0; c.height = b.height * s | 0; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0, c.width, c.height); const im = g.getImageData(0, 0, c.width, c.height), m = Kagit.bul(im.data, c.width, c.height); if (!m.H) return say('Fotoğrafta köşe işaretleri bulunamadı. Kâğıdın tamamı görünsün.', 'err', 6000); okut(Kagit.duzelt(im, m.H)); };
+$('foto').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) fotoIsle(f); }; $('yukleBtn').onclick = () => $('foto').click();
+const resimAc = async f => { try { return await createImageBitmap(f, { imageOrientation: 'from-image' }); } catch { const i = new Image(), a = URL.createObjectURL(f); try { i.src = a; await i.decode(); return i; } finally { setTimeout(() => URL.revokeObjectURL(a), 5000); } } };
+const nefes = () => new Promise(r => setTimeout(r, 30));
+/* Tek fotoğraftan kâğıt: birkaç boyda arar. Döner: { d } ya da { hata } */
+async function fotoOku(b) {
+  const W = b.naturalWidth || b.width, H = b.naturalHeight || b.height, c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); let n = 0, iyi = null;
+  for (const en of [1600, 2600, 1000]) { const s = Math.min(1, en / Math.max(W, H)); c.width = Math.round(W * s); c.height = Math.round(H * s); g.imageSmoothingQuality = 'medium'; g.drawImage(b, 0, 0, c.width, c.height); await nefes(); const im = g.getImageData(0, 0, c.width, c.height), m = Kagit.bul(im.data, c.width, c.height); n = Math.max(n, m.n); if (!m.H) continue; const d = Kagit.duzelt(im, m.H); if (Kagit.kimlikOku(d)) return { d }; iyi = d; }
+  return iyi ? { hata: 'Kâğıdın üstündeki küçük kareler okunamadı. Biraz yaklaşıp yeniden çek.' } : { hata: n ? `Köşedeki siyah karelerden ${n} tanesi bulundu. Dördü de görünsün, parmağın kapatmasın.` : 'Fotoğrafta kâğıt bulunamadı. Kâğıdın tamamı görünsün.' };
+}
+async function fotoIsle(f) { let b; say('Fotoğraf okunuyor.'); cam.bek = true; await nefes(); try { b = await resimAc(f); } catch { cam.bek = false; return say('Bu dosya açılamadı. JPG ya da PNG seç.', 'err', 5000); } const s = await fotoOku(b); b.close?.(); cam.bek = false; if (s.hata) return say(s.hata, 'err', 6000); cam.kurulu = false; cam.okT = performance.now(); document.body.classList.contains('tel') ? telYolla(s.d) : okut(s.d); }
 
 /* Sonucun yanındaki küçük araçlar */
 function olcer(b) { if (b.tip === 'enerji') { const p = $('eP'), k = $('eK'); if (p) { p.style.transform = `scaleX(${b.p})`; k.style.transform = `scaleX(${b.k})`; } } }
@@ -168,30 +177,64 @@ function soru(v) {
 
 /* ---------- Kamera ---------- */
 const video = $('video'), view = $('view'), vg = view.getContext('2d'), work = document.createElement('canvas'), wg = work.getContext('2d', { willReadFrequently: true });
-const cam = { on: false, run: 0, son: null, sabit: 0, kurulu: true, kayip: 0, t: 0, kucuk: null, okT: 0 }, kucuk = matchMedia('(max-width:820px),(pointer:coarse) and (max-height:500px)'), link = { rol: '', no: 0, tek: 0, es: false };
+const cam = { on: false, run: 0, son: null, kurulu: true, kayip: 0, t: 0, kucuk: null, okT: 0, bek: false, aday: null, no: 0, yon: 0, iz: null, arka: [] }, tamT = document.createElement('canvas'), tamG = tamT.getContext('2d', { willReadFrequently: true }), kucuk = matchMedia('(max-width:820px),(pointer:coarse) and (max-height:500px)'), link = { rol: '', no: 0, tek: 0, es: false };
 const camLabel = () => { $('camBtn').querySelector('span').textContent = `${kucuk.matches ? 'Bu cihazın' : 'Bilgisayarın'} kamerasını ${cam.on ? 'kapat' : 'aç'}`; }; kucuk.onchange = camLabel;
 $('camBtn').onclick = () => cam.on ? stopCam() : startCam(); $('dev').onchange = () => startCam($('dev').value);
 async function startCam(id) {
-  stopCam(); const run = ++cam.run; cam.on = true; Object.assign(cam, { son: null, sabit: 0, kurulu: true, kucuk: null }); camLabel(); $('cam').hidden = false; $('cam').classList.toggle('pip', !!veri && link.rol !== 'telefon'); say('Kamera açılıyor.');
+  stopCam(); const run = ++cam.run; cam.on = true; Object.assign(cam, { son: null, kurulu: true, kucuk: null, aday: null, bek: false, no: 0, iz: null }); camLabel(); $('cam').hidden = false; $('cam').classList.toggle('pip', !!veri && link.rol !== 'telefon'); say('Kamera açılıyor.');
   const fail = t => { if (run === cam.run) { stopCam(); say(t, 'err'); } }; if (!navigator.mediaDevices?.getUserMedia) return fail('Kamera burada açılmıyor. Sayfayı https ile başlayan bir adresten aç.'); let st;
   try { st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { width: { ideal: 2560 }, height: { ideal: 1440 }, ...(id ? { deviceId: { exact: id } } : { facingMode: 'environment' }) } }); }
   catch (e) { return fail(e.name === 'NotAllowedError' ? 'Kameraya izin verilmedi. Tarayıcının adres çubuğundan izin ver.' : e.name === 'NotFoundError' ? 'Kamera bulunamadı. Takılı olduğuna bak.' : 'Kamera açılamadı. Başka bir program kullanıyor olabilir.'); }
   if (run !== cam.run) return st.getTracks().forEach(t => t.stop()); video.srcObject = st; try { await video.play(); } catch { return fail('Kamera görüntüsü başlatılamadı. Yeniden dene.'); } st.getVideoTracks()[0].onended = () => fail('Kamera bağlantısı koptu.');
-  navigator.mediaDevices.enumerateDevices().then(l => { const v = l.filter(d => d.kind === 'videoinput'); $('devBox').hidden = v.length < 2; const cur = st.getVideoTracks()[0].getSettings().deviceId; $('dev').replaceChildren(...v.map((d, i) => new Option(d.label || `Kamera ${i + 1}`, d.deviceId, false, d.deviceId === cur))); });
-  $('yeniBtn').hidden = link.rol === 'telefon'; say(''); const tick = () => { if (run !== cam.run) return; try { kare(); } catch (e) { console.error(e); } requestAnimationFrame(tick); }; tick();
+  { const z = cam.iz = st.getVideoTracks()[0], y = z.getCapabilities?.() || {}; if (y.focusMode?.includes('continuous')) z.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => { }); $('isikBtn').hidden = !y.torch; $('isikBtn').setAttribute('aria-pressed', 'false'); }
+  navigator.mediaDevices.enumerateDevices().then(l => { { const A = l.filter(d => d.kind === 'videoinput' && !/front|ön|user|facetime/i.test(d.label)); cam.arka = A.map(d => d.deviceId); $('kamBtn').hidden = A.length < 2; } const v = l.filter(d => d.kind === 'videoinput'); $('devBox').hidden = v.length < 2; const cur = st.getVideoTracks()[0].getSettings().deviceId; $('dev').replaceChildren(...v.map((d, i) => new Option(d.label || `Kamera ${i + 1}`, d.deviceId, false, d.deviceId === cur))); });
+  $('yeniBtn').hidden = link.rol === 'telefon'; say(''); cam.acT = cam.basT = performance.now(); const tick = () => { if (run !== cam.run) return; try { kare(); } catch (e) { console.error(e); } requestAnimationFrame(tick); }; tick();
 }
 function stopCam() { cam.run++; cam.on = false; video.srcObject?.getTracks().forEach(t => { t.onended = null; t.stop(); }); video.srcObject = null; $('cam').hidden = true; $('yeniBtn').hidden = true; camLabel(); say(''); }
-const yeniden = () => { cam.kurulu = true; cam.sabit = 0; cam.kucuk = null; say('Kâğıt aranıyor.'); }; $('yeniBtn').onclick = yeniden; $('telOku').onclick = yeniden;
-function al(en) { const W = video.videoWidth, H = video.videoHeight, s = Math.min(1, en / Math.max(W, H)); work.width = W * s | 0; work.height = H * s | 0; wg.drawImage(video, 0, 0, work.width, work.height); return wg.getImageData(0, 0, work.width, work.height); }
+const yeniden = () => { cam.kurulu = true; cam.aday = null; cam.kucuk = null; cam.no = 0; cam.basT = performance.now(); say('Kâğıt aranıyor.'); }; $('yeniBtn').onclick = yeniden;
+for (const b of $('yonSec').children) b.onclick = () => { cam.yon = +b.dataset.y; for (const a of $('yonSec').children) a.setAttribute('aria-pressed', a === b); };
+$('isikBtn').onclick = async () => { const a = $('isikBtn').getAttribute('aria-pressed') !== 'true'; try { await cam.iz.applyConstraints({ advanced: [{ torch: a }] }); $('isikBtn').setAttribute('aria-pressed', a); } catch { say('Bu telefonda ışık buradan açılmıyor.', 'err', 3000); } };
+$('kamBtn').onclick = () => { const L = cam.arka, i = L.indexOf(cam.iz?.getSettings().deviceId); startCam(L[(i + 1) % L.length]); };
+/* Düğmeyle çekim: telefon izin verirse tam boy fotoğraf, vermezse kameranın en net karesi */
+$('cekBtn').onclick = async () => {
+  if (!cam.on) return startCam(); if (cam.bek) return; cam.bek = true; $('cekBtn').disabled = true; say('Çekiliyor.'); $('cam').classList.add('flas'); setTimeout(() => $('cam').classList.remove('flas'), 180); let s = { hata: '' };
+  try {
+    let iyi_ = 0; for (let i = 0, iyi = 0; i < 6; i++) { await nefes(); if (!video.videoWidth) break; const q = tamKare(1280), m = Kagit.bul(q.im.data, q.im.width, q.im.height); if (!m.H) continue; const d = q.duzelt(m.H), n = Kagit.netlik(d); if (Kagit.kimlikOku(d) && n > iyi) { iyi = iyi_ = n; s = { d }; if (n > .55) break; } }
+    if (iyi_ < .36) s = { hata: '' };
+    if (!s.d && window.ImageCapture) { try { const b = await Promise.race([new ImageCapture(cam.iz).takePhoto(), new Promise((_, no) => setTimeout(no, 5000))]), r = await resimAc(b); s = await fotoOku(r); r.close?.(); } catch { } }
+    if (!s.d && !s.hata) { await nefes(); s = await fotoOku(tamT); }
+  } catch (e) { console.error(e); } finally { cam.bek = false; $('cekBtn').disabled = false; }
+  if (!s.d) return say(s.hata || 'Fotoğraf çekilemedi. Yeniden dene.', 'err', 6000); oku_(s.d, false);
+};
+/* Aramayla düzeltme aynı kareden yapılır, bu yüzden elin titremesi kaymaya yol açmaz */
+const bosK = [];   // düzeltilmiş kâğıt için yeniden kullanılan yerler: telefonun belleği dolmasın
+function tamKare(en) {
+  const W = video.videoWidth, H = video.videoHeight, a = Math.min(1, 2200 / Math.max(W, H)), tw = W * a | 0, th = H * a | 0; if (tamT.width !== tw || tamT.height !== th) { tamT.width = tw; tamT.height = th; } tamG.drawImage(video, 0, 0, tw, th); const s = Math.min(1, en / Math.max(tw, th)), w = Math.round(tw * s), h = Math.round(th * s); if (work.width !== w || work.height !== h) { work.width = w; work.height = h; } wg.drawImage(tamT, 0, 0, w, h);
+  return { im: wg.getImageData(0, 0, w, h), duzelt(H_) {   // yalnız kâğıdın bulunduğu yer okunur
+    const x = tw / w, y = th / h, P = [[0, 0], [297, 0], [297, 210], [0, 210]].map(p => Kagit.map(H_, ...p)), al = (i, m, t) => { const l = P.map(p => p[i] * m); return [Math.max(0, Math.floor(Math.min(...l)) - 3), Math.min(t, Math.ceil(Math.max(...l)) + 3)]; }, [x0, x1] = al(0, x, tw), [y0, y1] = al(1, y, th), q = H_.map((v, i) => i < 3 ? v * x - x0 * H_[i + 6] : i < 6 ? v * y - y0 * H_[i + 3] : v);
+    return Kagit.duzelt(tamG.getImageData(x0, y0, Math.max(2, x1 - x0), Math.max(2, y1 - y0)), q, bosK.pop()); } };
+}
+function oku_(d, ayni) { const id = Kagit.kimlikOku(d); cam.no = id ? id.no * 64 + id.v : 0; cam.okT = performance.now(); cam.kurulu = false; cam.aday = null; link.rol === 'telefon' ? telYolla(d, ayni) : okut(d, ayni).then(s => { if (s === 1) setTimeout(() => { cam.kurulu = true; }, 1000); }); }
+function cerceve(W, H) {   // kâğıdı nereye denk getireceğini gösteren köşeler
+  const o = cam.yon ? 210 / 297 : 297 / 210, w = Math.min(W * .9, H * .8 * o), h = w / o, x = (W - w) / 2, y = (H - h) / 2, L = Math.min(w, h) * .14; vg.beginPath(); for (const [a, b, p, q] of [[x, y, 1, 1], [x + w, y, -1, 1], [x + w, y + h, -1, -1], [x, y + h, 1, -1]]) { vg.moveTo(a + p * L, b); vg.lineTo(a, b); vg.lineTo(a, b + q * L); } vg.lineCap = vg.lineJoin = 'round'; for (const [c, g] of [['#07080b', 70], ['#fff', 130]]) { vg.strokeStyle = c; vg.lineWidth = Math.max(W, H) / g; vg.stroke(); }
+}
 function kare() {
-  const W = video.videoWidth, H = video.videoHeight; if (!W || video.readyState < 2) return; if (view.width !== W || view.height !== H) { view.width = W; view.height = H; } vg.drawImage(video, 0, 0, W, H); const now = performance.now();
-  if (cam.son) { vg.beginPath(); cam.son.kose.forEach(([x, y], i) => vg[i ? 'lineTo' : 'moveTo'](x * W, y * H)); vg.closePath(); vg.lineWidth = W / 220; vg.strokeStyle = cam.kurulu ? '#ffc928' : '#3fc46a'; vg.stroke(); }
-  if (now - cam.t < 140 || mesgul) return; cam.t = now; const im = al(1100), m = Kagit.bul(im.data, im.width, im.height);
-  if (!m.H) { cam.son = null; cam.sabit = 0; if (now - cam.kayip > 900 && !cam.kurulu) cam.kurulu = true; if (now > susma && cam.kurulu) say(m.n ? 'Kâğıdın dört köşesi de görünsün.' : 'Kâğıt aranıyor. Köşedeki siyah kareler görünsün.'); return; }
-  cam.kayip = now; const k = m.kose.map(([x, y]) => [x / im.width, y / im.height]), ic = k.every(([x, y]) => x > -.01 && y > -.01 && x < 1.01 && y < 1.01), oyn = cam.son ? Math.max(...k.map((p, i) => Math.hypot(p[0] - cam.son.kose[i][0], p[1] - cam.son.kose[i][1]))) : 1; cam.son = { kose: k }; cam.sabit = oyn < .006 ? cam.sabit + 1 : 0;
-  if (!ic) { if (now > susma) say('Kâğıdın tamamı görünsün.'); return; } const boy = Math.hypot((k[1][0] - k[0][0]) * W, (k[1][1] - k[0][1]) * H); if (boy < 420) { if (now > susma) say('Kâğıt uzakta kaldı. Biraz yaklaştır.'); return; }
-  const canli = okuma === 'canli' && link.rol !== 'telefon'; if (!cam.kurulu && !canli || now < susma && !canli) return; if (cam.sabit < 3) { if (cam.kurulu) say('Kâğıt görüldü. Kıpırdatma.'); return; } if (canli && now - cam.okT < 1500) return;
-  const tam = al(2560), M = Kagit.bul(tam.data, tam.width, tam.height); if (!M.H) return; const d = Kagit.duzelt(tam, M.H); cam.okT = now; if (canli && !cam.kurulu && !farkli(d)) return; farkli(d); const ayni = canli && !cam.kurulu; cam.kurulu = false; cam.sabit = 0; link.rol === 'telefon' ? telYolla(d, ayni) : okut(d, ayni).then(s => { if (s === 1) setTimeout(() => { cam.kurulu = true; }, 1500); });
+  const VW = video.videoWidth, VH = video.videoHeight; if (!VW || video.readyState < 2) return; const o = Math.min(1, 1280 / Math.max(VW, VH)), W = VW * o | 0, H = VH * o | 0; if (view.width !== W || view.height !== H) { view.width = W; view.height = H; cam.son = null; } vg.drawImage(video, 0, 0, W, H); const now = performance.now();
+  if (cam.son) { vg.beginPath(); cam.son.forEach(([x, y], i) => vg[i ? 'lineTo' : 'moveTo'](x * W, y * H)); vg.closePath(); vg.lineWidth = Math.max(W, H) / 160; vg.lineJoin = 'round'; vg.strokeStyle = cam.kurulu ? '#ffc928' : '#3fc46a'; vg.stroke(); } else if (link.rol === 'telefon') cerceve(W, H);
+  if (now < cam.t || mesgul || cam.bek) return; ara(now); cam.t = performance.now() + Math.max(70, Math.min(250, (performance.now() - now) * .6));
+}
+function ara(now) {
+  const q = tamKare((cam.tur = (cam.tur || 0) + 1) % 3 || cam.son ? 1100 : 1700), im = q.im, m = Kagit.bul(im.data, im.width, im.height), canli = okuma === 'canli' && link.rol !== 'telefon', tel = link.rol === 'telefon', soyle_ = t => { if (now > susma && cam.kurulu) say(t); };
+  if (!m.H) { if (now - cam.kayip > 400) cam.son = null; if (now - cam.kayip > 900) { cam.aday = null; if (!cam.kurulu) { cam.kurulu = true; cam.basT = now; } soyle_(now - cam.basT > 9000 && tel ? 'Okunmuyorsa "Fotoğraf çek"e bas.' : m.n ? 'Kâğıdın dört köşesi de görünsün.' : 'Kâğıt aranıyor. Köşedeki siyah kareler görünsün.'); } return; }
+  cam.kayip = now; const k = cam.son = m.kose.map(([x, y]) => [x / im.width, y / im.height]); if (k.some(([x, y]) => x < -.06 || y < -.06 || x > 1.06 || y > 1.06)) return soyle_('Kâğıdın tamamı görünsün.');
+  const boy = Math.hypot((k[1][0] - k[0][0]) * tamT.width, (k[1][1] - k[0][1]) * tamT.height); if (boy < 400) return soyle_('Kâğıt uzakta kaldı. Biraz yaklaştır.');
+  if (!cam.kurulu && now - cam.okT < (canli ? 1500 : 1200)) return;
+  const d = q.duzelt(m.H), id = Kagit.kimlikOku(d), no = id ? id.no * 64 + id.v : 0;
+  if (!no) bosK.push(d); if (!cam.kurulu && !canli) { cam.okT = now; if (!no || no === cam.no) { cam.yeni = 0; if (no) bosK.push(d); return; } if (cam.yeni !== no) { cam.yeni = no; bosK.push(d); return; } cam.kurulu = true; cam.yeni = 0; }   // başka bir kâğıt kondu
+  /* Kimliği okunan karelerin en neti seçilir. Sabit durmak gerekmez */
+  if (no) { const n = Kagit.netlik(d), a = cam.aday; if (!a) cam.aday = { no, n, d, k: 1, t: now }; else { a.say = a.no === no ? 0 : (a.say || 0) + 1; if (a.no === no) { a.k++; if (n > a.n) { if (n > a.n * 1.08) a.art = now; bosK.push(a.d); a.n = n; a.d = d; } else bosK.push(d); } else if (a.say > 1) cam.aday = { no, n, d, k: 1, t: now }; } }
+  const a = cam.aday; if (!a || a.k < 2 || now - cam.acT < 900 || now - (a.art || 0) < 260 || !(a.n > .5 && a.k > 2 || now - a.t > (a.n > .42 ? 500 : a.n > .36 ? 2000 : 4000))) /* netleme sürerken okunmaz */ return soyle_(now - cam.basT > 9000 && tel ? 'Okunmuyorsa "Fotoğraf çek"e bas.' : 'Kâğıt görüldü, okunuyor.');
+  cam.aday = null; if (canli && !cam.kurulu && !farkli(a.d)) { cam.okT = now; return; } farkli(a.d); oku_(a.d, canli && !cam.kurulu);
 }
 /* Sürekli okurken kâğıt değişmediyse sahne yeniden kurulmaz */
 function farkli(d) {   // k: hücrenin rengi, i: hücredeki en koyu ince iz (tükenmez çizgi de değişiklik sayılsın)
@@ -204,7 +247,7 @@ $('fullBtn').onclick = () => document.fullscreenElement ? document.exitFullscree
 
 /* ---------- Telefon ile tahta arasındaki bağlantı ----------
    Telefon yalnız düzeltilmiş kâğıdı gönderir. Kameradaki oda ve kişiler gönderilmez. */
-const CLOSE = { 4404: 'Bu kodla açık bir tahta yok. Kodu kontrol et.', 4409: 'Bu tahtaya başka bir telefon bağlı.', 4410: 'Tahta bağlantıyı kapattı.' }, HATA = { 1: 'Kâğıdın kimliği okunamadı. Işığı artır, biraz yaklaş.', 2: 'Bu kâğıt başka bir sınıfın programına ait.', 3: 'Kâğıtta boya bulunamadı.', 4: 'Tahtada 3D açılamadı.' };
+const CLOSE = { 4404: 'Bu kodla açık bir tahta yok. Kodu kontrol et.', 4409: 'Bu tahtaya başka bir telefon bağlı.', 4410: 'Tahta bağlantıyı kapattı.' }, HATA = { 1: 'Kâğıdın kimliği okunamadı. Işığı artır, biraz yaklaş.', 2: 'Bu kâğıt başka bir sınıfın programına ait.', 3: 'Kâğıtta boya bulunamadı.', 4: 'Tahtada 3D açılamadı.', 5: 'Tahta önceki kâğıdı açıyor. Yeniden gönderiliyor.' };
 link.baglan = function (rol, kod) {
   this.kes(true); this.rol = rol; this.kod = kod; const no = ++this.no; if (!this.key || this.keyFor !== rol + kod) { this.key = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); this.keyFor = rol + kod; }
   const ws = this.ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/kagittan-3d/kanal?rol=${rol}&kod=${kod}&anahtar=${this.key}`); ws.binaryType = 'arraybuffer'; let nabiz, cevap = 0;
@@ -214,15 +257,21 @@ link.baglan = function (rol, kod) {
 };
 link.al = function (m) {
   if (m.t === 'hazir') { this.hazir = true; this.es = m.es; if (this.rol === 'tahta') pairSay('Telefon bekleniyor.'); } else if (m.t === 'geldi') this.es = true; else if (m.t === 'gitti') this.es = false;
-  else if (this.rol === 'telefon') { if (m.t === 'ok') say('Tahtada göründü. Yeni kâğıt koyabilirsin.', 'ok', 4000); else if (m.t === 'hata') { say(HATA[m.k] || HATA[4], 'err', 5000); if (m.k === 1) setTimeout(() => { cam.kurulu = true; }, 2500); } return; }
+  else if (this.rol === 'telefon') { clearTimeout(this.cevapS); if (m.t === 'ok') { say('Tahtada göründü. Yeni kâğıt koyabilirsin.', 'ok', 3000); navigator.vibrate?.(60); } else if (m.t === 'hata') { say(HATA[m.k] || HATA[4], 'err', m.k === 5 ? 1200 : 4000); if (m.k === 5 && this.sonB) setTimeout(() => this.ws?.readyState === 1 && this.ws.send(this.sonB), 1300); if (m.k === 1) setTimeout(() => { cam.kurulu = true; }, 1500); } return; }
   linkState();
 };
 link.kes = function (sessiz) { this.no++; clearTimeout(this.saat); if (this.ws?.readyState === 1 && !sessiz && this.rol === 'tahta') this.ws.send('{"t":"son"}'); this.ws?.close(); this.ws = null; this.rol = ''; this.es = this.hazir = false; linkState(); };
 const soyle = v => { if (link.ws?.readyState === 1) link.ws.send(JSON.stringify(v)); };
-async function tahtaAl(b) { if (link.rol !== 'tahta') return; let im; try { const r = await createImageBitmap(new Blob([b], { type: 'image/jpeg' })), c = document.createElement('canvas'); c.width = Kagit.PW * Kagit.K; c.height = Kagit.PH * Kagit.K; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(r, 0, 0, c.width, c.height); im = g.getImageData(0, 0, c.width, c.height); } catch { return soyle({ t: 'hata', k: 1 }); } const s = await okut(im, new Uint8Array(b).at(-1) === 1); soyle(s === 'ok' ? { t: 'ok' } : { t: 'hata', k: s === 'mesgul' ? 1 : s }); }
-function telYolla(d, ayni) { if (!link.es) { cam.kurulu = true; return say('Tahta bekleniyor.', 'err', 2000); } say('Kâğıt tahtaya gönderiliyor.'); const c = document.createElement('canvas'); c.width = d.width; c.height = d.height; c.getContext('2d').putImageData(d, 0, 0); c.toBlob(async b => { if (link.ws?.readyState === 1) link.ws.send(await new Blob(ayni ? [b, new Uint8Array([1])] : [b]).arrayBuffer()); /* sondaki 1: kâğıt yerinden kalkmadı */ }, 'image/jpeg', .86); }
+async function tahtaAl(b) { if (link.rol !== 'tahta') return; let im; try { const r = await createImageBitmap(new Blob([b], { type: 'image/jpeg' })), c = document.createElement('canvas'); c.width = Kagit.PW * Kagit.K; c.height = Kagit.PH * Kagit.K; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(r, 0, 0, c.width, c.height); im = g.getImageData(0, 0, c.width, c.height); } catch { return soyle({ t: 'hata', k: 1 }); } const s = await okut(im, new Uint8Array(b).at(-1) === 1); soyle(s === 'ok' ? { t: 'ok' } : { t: 'hata', k: s === 'mesgul' ? 5 : s }); }
+/* Bağlantı o an yoksa kâğıt bekletilir, tahta gelince gider */
+function telYolla(d) {
+  const c = document.createElement('canvas'); c.width = d.width; c.height = d.height; c.getContext('2d').putImageData(d, 0, 0); const jpg = q => new Promise(r => c.toBlob(r, 'image/jpeg', q));
+  (async () => { let b = await jpg(.88); for (const q of [.75, .6, .45]) if (b.size > 640 * 1024) b = await jpg(q); link.sonB = await b.arrayBuffer(); link.bekler = true; telGonder(); })();
+}
+function telGonder() { if (!link.bekler || link.rol !== 'telefon') return; if (!link.es || link.ws?.readyState !== 1) return say('Kâğıt hazır. Tahta bağlanınca gönderilecek.'); link.bekler = false; say('Kâğıt tahtaya gönderiliyor.'); link.ws.send(link.sonB); clearTimeout(link.cevapS); link.cevapS = setTimeout(() => { if (link.rol !== 'telefon') return; say('Tahtadan cevap gelmedi. Yeniden çek.', 'err', 4000); cam.kurulu = true; }, 9000); }
 const pairSay = t => { $('pairMsg').textContent = t; };
 function linkState() {
+  if (link.rol === 'telefon' && link.es && link.bekler) setTimeout(telGonder, 50);
   if (link.rol === 'telefon') $('telMsg').textContent = link.es ? 'Tahtaya bağlı' : 'Tahta bekleniyor'; $('goBtn').querySelector('span').textContent = link.es && link.rol === 'tahta' ? 'Telefon bağlı' : 'Telefonu kamera yap'; $('cutTel').hidden = !link.es; if (link.rol === 'tahta' && link.hazir) pairSay(link.es ? 'Telefon bağlı.' : 'Telefon bekleniyor.');
   if (link.rol === 'tahta' && link.es && !$('pair').hidden) { $('pair').hidden = true; say('Telefon bağlandı. Kâğıdı telefona göster.', 'ok', 5000); }
 }
@@ -231,10 +280,10 @@ function openPair() {
   $('pair').hidden = false; if (!/^https?:/.test(location.protocol)) { $('qr').textContent = ''; $('code').textContent = '-----'; return pairSay('Telefon bağlantısı için sayfayı sitedeki adresinden aç.'); } if (link.rol === 'tahta' && link.hazir) return;
   const kod = String(10000 + crypto.getRandomValues(new Uint32Array(1))[0] % 90000); $('code').textContent = kod; $('qr').innerHTML = karekod(`${location.origin}${location.pathname}?kod=${kod}`); pairSay('Hazırlanıyor.'); link.baglan('tahta', kod);
 }
-let lock; const wake = async () => { try { lock = await navigator.wakeLock?.request('screen'); } catch { } }; document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && link.rol === 'telefon') wake(); });
-$('joinForm').onsubmit = e => { e.preventDefault(); const k = $('codeIn').value.trim(); if (!/^[1-9]\d{4}$/.test(k)) { $('codeIn').focus(); return say('Kod 5 rakamdan oluşur.', 'err', 4000); } $('codeIn').blur(); document.body.classList.add('tel'); window.Sahne?.dur(); link.baglan('telefon', k); wake(); startCam(); };
-function telStop(t) { document.body.classList.remove('tel'); stopCam(); lock?.release().catch(() => { }); if (t) say(t, 'err'); } $('telOff').onclick = () => { link.kes(); telStop(''); };
+let lock; const wake = async () => { try { lock = await navigator.wakeLock?.request('screen'); } catch { } }; document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && link.rol === 'telefon') { wake(); setTimeout(() => { const z = video.srcObject?.getVideoTracks()[0]; if (!cam.bek && (!z || z.readyState === 'ended')) startCam(); else video.play().catch(() => { }); }, 600); } });
+$('joinForm').onsubmit = e => { e.preventDefault(); const k = $('codeIn').value.trim(); if (!/^[1-9]\d{4}$/.test(k)) { $('codeIn').focus(); return say('Kod 5 rakamdan oluşur.', 'err', 4000); } $('codeIn').blur(); document.body.classList.add('tel'); try { sessionStorage.setItem('kagittan-3d-kod', k); } catch { } window.Sahne?.dur(); link.baglan('telefon', k); wake(); startCam(); };
+function telStop(t) { document.body.classList.remove('tel'); stopCam(); lock?.release().catch(() => { }); if (t) say(t, 'err'); } $('telOff').onclick = () => { try { sessionStorage.removeItem('kagittan-3d-kod'); } catch { } link.kes(); telStop(''); };
 
 /* ---------- Başlangıç ---------- */
-{ const k = new URLSearchParams(location.search).get('kod'); if (/^[1-9]\d{4}$/.test(k || '')) { $('codeIn').value = k; history.replaceState(null, '', location.pathname + '#' + LISTE.find(a => a.no).no); setTimeout(() => { say('Kod hazır. "Bağlan ve kamerayı aç"a bas.', 'ok'); $('joinForm').scrollIntoView({ block: 'center' }); }, 80); } }
+{ let eski = ''; try { eski = sessionStorage.getItem('kagittan-3d-kod') || ''; } catch { } const k = new URLSearchParams(location.search).get('kod') || eski; if (/^[1-9]\d{4}$/.test(k || '')) { $('codeIn').value = k; history.replaceState(null, '', location.pathname + '#' + LISTE.find(a => a.no).no); setTimeout(() => { say('Kod hazır. "Bağlan ve kamerayı aç"a bas.', 'ok'); $('joinForm').scrollIntoView({ block: 'center' }); }, 80); } }
 camLabel(); document.fonts.load('800 20px "Baloo 2"', 'Kâğıt şığ').catch(() => { }).then(() => { menuKur(); sayfaSec(); });

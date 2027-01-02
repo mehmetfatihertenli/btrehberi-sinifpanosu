@@ -37,16 +37,20 @@ function fitH(src, dst, sa = 300, sb = 1000) {   // en küçük kareler, src -> 
 }
 const map = (H, x, y) => { const w = H[6] * x + H[7] * y + H[8]; return [(H[0] * x + H[1] * y + H[2]) / w, (H[3] * x + H[4] * y + H[5]) / w]; };
 const inv = m => { const [a, b, c, d, e, f, g, h, i] = m, A = e * i - f * h, B = f * g - d * i, C = d * h - e * g, D = a * A + b * B + c * C; return [A, c * h - b * i, b * f - c * e, B, a * i - c * g, c * d - a * f, C, b * g - a * h, a * e - b * d].map(v => v / D); };
+let FM = { N: 0 };   // kamera saniyede birkaç kez arar, diziler yeniden kullanılır
 function findMarks(rgba, W, H) {
-  const N = W * H, gray = new Uint8Array(N), sum = new Uint32Array((W + 1) * (H + 1)), dark = new Uint8Array(N);
+  const N = W * H; if (FM.N < N || FM.N > N * 4) FM = { N, gray: new Uint8Array(N), sum: new Uint32Array(N + W * 2 + H * 2 + 9), dark: new Uint8Array(N), q: new Int32Array(N) }; const { gray, sum, dark, q } = FM; if (sum.length < (W + 1) * (H + 1)) FM.sum = new Uint32Array((W + 1) * (H + 1)); return ara_(rgba, W, H, N, gray, FM.sum, dark, q);
+}
+function ara_(rgba, W, H, N, gray, sum, dark, q) {
+  dark.fill(0); sum.fill(0, 0, W + 2);
   for (let i = 0, j = 0; i < N; i++, j += 4) gray[i] = (rgba[j] * 77 + rgba[j + 1] * 150 + rgba[j + 2] * 29) >> 8;
-  for (let y = 0; y < H; y++) for (let x = 0, r = 0; x < W; x++) { r += gray[y * W + x]; sum[(y + 1) * (W + 1) + x + 1] = sum[y * (W + 1) + x + 1] + r; }
+  for (let y = 0; y < H; y++) for (let x = 0, r = 0; x < W; x++) { if (!x) sum[(y + 1) * (W + 1)] = 0; r += gray[y * W + x]; sum[(y + 1) * (W + 1) + x + 1] = sum[y * (W + 1) + x + 1] + r; }
   const R = Math.round(Math.max(W, H) / 32);
   for (let y = 0; y < H; y++) {
     const y0 = Math.max(0, y - R) * (W + 1), yy = Math.min(H, y + R + 1), y1 = yy * (W + 1), hh = yy - Math.max(0, y - R);
     for (let x = 0; x < W; x++) { const x0 = Math.max(0, x - R), x1 = Math.min(W, x + R + 1); if (gray[y * W + x] * (x1 - x0) * hh < .82 * (sum[y1 + x1] - sum[y1 + x0] - sum[y0 + x1] + sum[y0 + x0])) dark[y * W + x] = 1; }
   }
-  const q = new Int32Array(N), found = new Map();
+  const found = new Map();
   for (let s = 0; s < N; s++) {
     if (dark[s] !== 1) continue;
     let a = 0, b = 0, sx = 0, sy = 0, x0 = W, x1 = 0, y0 = H, y1 = 0; q[b++] = s; dark[s] = 2;
@@ -64,14 +68,15 @@ function findMarks(rgba, W, H) {
     const h = fitH([[0, 0], [6, 0], [6, 6], [0, 6]], Q, 6); if (!h) continue;
     const v = []; let lo = 255, hi = 0, bad = false;
     for (let r = 0; r < 6 && !bad; r++) for (let c = 0; c < 6; c++) {
-      let t = 0; for (const [dx, dy] of [[.5, .5], [.35, .35], [.65, .35], [.35, .65], [.65, .65]]) { const [x, y] = map(h, c + dx, r + dy), g = gray[(y | 0) * W + (x | 0)]; if (g === undefined) { bad = true; break; } t += g / 5; }
+      let t = 0; for (const [dx, dy] of [[.5, .5], [.35, .35], [.65, .35], [.35, .65], [.65, .65]]) { const [x, y] = map(h, c + dx, r + dy), g = x < 0 || y < 0 || x >= W || y >= H ? undefined : gray[(y | 0) * W + (x | 0)]; if (g === undefined) { bad = true; break; } t += g / 5; }
       v.push(t); lo = Math.min(lo, t); hi = Math.max(hi, t);
     }
     if (bad || hi - lo < 40) continue;
-    const mid = (lo + hi) / 2; let code = 0;
-    for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) { const w = v[r * 6 + c] > mid; if (r % 5 === 0 || c % 5 === 0) { if (w) bad = true; } else if (w) code |= 1 << ((r - 1) * 4 + c - 1); }
+    const mid = (lo + hi) / 2; let code = 0, leke = 0;
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) { const w = v[r * 6 + c] > mid; if (r % 5 === 0 || c % 5 === 0) { if (w && ++leke > 1) bad = true; } else if (w) code |= 1 << ((r - 1) * 4 + c - 1); }
     if (bad) continue;
-    for (let k = 0; k < 4; k++, code = rot(code)) { const id = CODES.indexOf(code); if (id >= 0) { found.set(id, [0, 1, 2, 3].map(i => Q[(i - k + 4) % 4])); break; } }
+    let es = null; for (let k = 0; k < 4; k++, code = rot(code)) CODES.forEach((o, id) => { const f = bits(o ^ code) + leke; if (f < 2 && (!es || f < es.f)) es = { f, id, k }; });   // tek kare hatası bağışlanır, kodlar en az 6 kare farklı
+    if (es && !(found.get(es.id)?.f <= es.f)) found.set(es.id, Object.assign([0, 1, 2, 3].map(i => Q[(i - es.k + 4) % 4]), { f: es.f }));
   }
   return found;
 }
@@ -182,10 +187,12 @@ const sayfaTuval = (k, olcek) => { const c = tuval(Math.round(PW * olcek), Math.
 /* ---------- Fotoğraftan düz kâğıda ---------- */
 function bul(rgba, W, H) {   // köşe işaretleri -> kâğıttan fotoğrafa dönüşüm
   const m = findMarks(rgba, W, H), a = [], b = []; let n = 0; MARK.forEach(([x, y], c) => { const q = m.get(c); if (!q) return; n++; a.push([x, y], [x + M, y], [x + M, y + M], [x, y + M]); b.push(...q); });
-  if (n < 3) return { n }; const h = fitH(a, b); if (!h) return { n: 0 }; return { n, H: h, kose: [[0, 0], [PW, 0], [PW, PH], [0, PH]].map(p => map(h, ...p)) };
+  if (n < 3) return { n }; const h = fitH(a, b); if (!h) return { n: 0 };
+  { const s = Math.hypot(h[0], h[3]) * M; if (a.some((p, i) => { const q = map(h, ...p); return !(Math.hypot(q[0] - b[i][0], q[1] - b[i][1]) < 3 + s * .25); })) return { n: 1 }; }   // rastgele koyu lekeler kâğıt sanılmasın
+  return { n, H: h, kose: [[0, 0], [PW, 0], [PW, PH], [0, PH]].map(p => map(h, ...p)) };
 }
-function duzelt(img, H) {   // fotoğrafı düz A4 görüntüsüne çevirir
-  const w = PW * K, h = PH * K, o = new ImageData(w, h), s = img.data, W = img.width, Y = img.height, d = o.data, px = Math.hypot(H[0], H[3]) / K, cok = px > 1.6;
+function duzelt(img, H, o) {   // fotoğrafı düz A4 görüntüsüne çevirir
+  const w = PW * K, h = PH * K; o ||= new ImageData(w, h); const s = img.data, W = img.width, Y = img.height, d = o.data, px = Math.hypot(H[0], H[3]) / K, cok = px > 1.6;
   for (let y = 0, j = 0; y < h; y++) for (let x = 0; x < w; x++, j += 4) {
     const X = (x + .5) / K, V = (y + .5) / K, z = H[6] * X + H[7] * V + 1, u = (H[0] * X + H[1] * V + H[2]) / z - .5, v = (H[3] * X + H[4] * V + H[5]) / z - .5; d[j + 3] = 255;
     if (u < 0 || v < 0 || u >= W - 1 || v >= Y - 1) { d[j] = d[j + 1] = d[j + 2] = 255; continue; }
@@ -193,8 +200,10 @@ function duzelt(img, H) {   // fotoğrafı düz A4 görüntüsüne çevirir
   }
   return o;
 }
+let GRI_ = 80;   // rengi olmayan yer bundan koyuysa boyalı sayılır. Kâğıtta parlama varsa düşer, gölgede kalan boş kâğıt boyalı sanılmaz
 /* Kâğıdın boş kenarlarından ışığı ölçer, gölgeyi ve sarı ışığı temizler */
 function isikDuzelt(im) {
+  GRI_ = 80;
   const w = im.width, d = im.data, N = [], al = (x, y) => { let r = 0, g = 0, b = 0; const X = Math.round(x * K), Y = Math.round(y * K); for (let j = -4; j < 4; j++) for (let i = -4; i < 4; i++) { const q = ((Y + j) * w + X + i) * 4; r += d[q]; g += d[q + 1]; b += d[q + 2]; } N.push([x / PW * 2 - 1, y / PH * 2 - 1, r / 64, g / 64, b / 64]); };
   for (let x = 30; x < 268; x += 7) { al(x, 29.6); al(x, 179.8); al(x, 5.5); } for (let y = 32; y < 178; y += 6) { al(10, y); al(5, y); al(287, y); al(292, y); }
   const T = (x, y) => [1, x, y, x * x, y * y, x * y], kat = []; let l = N.filter(n => n[2] + n[3] + n[4] > 90);
@@ -202,13 +211,30 @@ function isikDuzelt(im) {
     for (let c = 0; c < 3; c++) { const A = Array.from({ length: 6 }, () => new Float64Array(6)), b = new Float64Array(6); for (const n of l) { const f = T(n[0], n[1]); for (let i = 0; i < 6; i++) { b[i] += f[i] * n[2 + c]; for (let j = 0; j < 6; j++) A[i][j] += f[i] * f[j]; } } for (let i = 0; i < 6; i++) A[i][i] += .02; kat[c] = solve(A, b); if (!kat[c]) return im; }
     const fark = l.map(n => { const f = T(n[0], n[1]); return n[3] - f.reduce((s, v, i) => s + v * kat[1][i], 0); }), sd = Math.sqrt(fark.reduce((s, v) => s + v * v, 0) / l.length); if (sd < 3) break; const y = l.filter((_, i) => fark[i] > -1.2 * sd); if (y.length < 40) break; l = y;
   }
+  { let e = 0, m = 0; for (const n of N) { const f = T(n[0], n[1]), b = f.reduce((s, v, i) => s + v * kat[1][i], 0); e += (n[3] - b) ** 2; m += b; } im.parlama = Math.sqrt(e / N.length) / (m / N.length); GRI_ = im.parlama > .08 ? 64 : 80; }
   for (let y = 0, j = 0; y < im.height; y++) { const Y = y / im.height * 2 - 1; for (let x = 0; x < w; x++, j += 4) { const X = x / w * 2 - 1; for (let c = 0; c < 3; c++) { const q = kat[c], b = q[0] + q[1] * X + q[2] * Y + q[3] * X * X + q[4] * Y * Y + q[5] * X * Y; d[j + c] = Math.min(255, d[j + c] * 250 / Math.max(40, b)); } } }
+  return kumAyikla(im);
+}
+/* Loş ışıkta kamera kumlu görür, kumlar kalem izi sanılabilir. Kum boş kenardan ölçülür, yalnız çoksa yakın tondaki komşularla yumuşatılır */
+function kumAyikla(im) {
+  const w = im.width, h = im.height, d = im.data, O = []; for (const [x0, y0, yatay] of [...Array.from({ length: 30 }, (_, i) => [32 + i * 8, 5.5, 1]), ...Array.from({ length: 30 }, (_, i) => [32 + i * 8, 179.8, 1]), ...Array.from({ length: 22 }, (_, i) => [6, 34 + i * 6, 0]), ...Array.from({ length: 22 }, (_, i) => [290, 34 + i * 6, 0])]) { let s = 0, n = 0; const X = Math.round(x0 * K), Y = Math.round(y0 * K); for (let j = -5; j < 5; j++) for (let i = -8; i < 8; i++) { const q = ((Y + j) * w + X + i) * 4 + 1, f = d[q] - d[q + (yatay ? 12 : w * 12)]; s += f * f; n++; } O.push(Math.sqrt(s / n / 2)); }
+  O.sort((a, b) => a - b); const sg = im.kum = O[O.length * .6 | 0]; if (sg < 4.5) return im;
+  const yak = Math.min(75, sg * 3), R = 3, e = new Uint8ClampedArray(d), kom = []; for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) if (i * i + j * j <= 10) kom.push((j * w + i) * 4);
+  for (let y = R; y < h - R; y++) for (let x = R; x < w - R; x++) { const q = (y * w + x) * 4; /* orta ton tek kum tanesine takılmasın diye küçük bir ortalama */ const c = (e[q + 1] * 2 + e[q - 3] + e[q + 5] + e[q + 1 - w * 4] + e[q + 1 + w * 4]) / 6; let r = 0, g = 0, b = 0, n = 0; for (const o of kom) { const v = e[q + o + 1]; if (v - c < yak && c - v < yak) { r += e[q + o]; g += v; b += e[q + o + 2]; n++; } } if (n) { d[q] = r / n; d[q + 1] = g / n; d[q + 2] = b / n; } }
   return im;
 }
 /* Üst sırada konu, çeşit ve sağlama var. Konu 127 ise asıl numara ikinci sıradadır: 127 + n */
 function kimlikOku(im) {
-  const sira = y0 => { let a = 0; for (let i = 0; i < KIM.n; i++) { let t = 0; const X = Math.round((KIM.x + (i + .5) * KIM.u) * K), Y = Math.round(y0 * K); for (let j = -3; j < 3; j++) for (let q = -3; q < 3; q++) t += im.data[((Y + j) * im.width + X + q) * 4 + 1]; if (t / 36 < 125) a |= 1 << i; } const no = a & 127, v = a >> 7 & 15; return no && kimlik(no, v) === a ? { no, v } : null; };
+  let ak = 0, n = 0; for (let x = 200; x < 268; x += 2) for (const y of [5.2, 6.2]) { ak += im.data[(Math.round(y * K) * im.width + Math.round(x * K)) * 4 + 1]; n++; } const esik = Math.min(125, ak / n * .55);   // kâğıdın o andaki beyazına göre
+  const sira = y0 => { let a = 0; for (let i = 0; i < KIM.n; i++) { let t = 0; const X = Math.round((KIM.x + (i + .5) * KIM.u) * K), Y = Math.round(y0 * K); for (let j = -3; j < 3; j++) for (let q = -3; q < 3; q++) t += im.data[((Y + j) * im.width + X + q) * 4 + 1]; if (t / 36 < esik) a |= 1 << i; } const no = a & 127, v = a >> 7 & 15; return no && kimlik(no, v) === a ? { no, v } : null; };
   const a = sira(KIM.y + KIM.u / 2); if (!a) return null; if (a.no === 127) { const b = sira(KIM.y + 6.6); return b && b.v === a.v ? { no: 127 + b.no, v: a.v } : null; } const { no, v } = a, il = KONU.ilKonu(no); return il ? { no: il.no, v: (no - (il.il || il.cok)) * 16 + v } : { no, v }; }
+
+/* Düzeltilmiş kâğıt ne kadar net: köşe işaretlerindeki siyah-beyaz geçişin dikliği, 0-1 */
+function netlik(im) {
+  const d = im.data, w = im.width, u = M / 6 * K; let t = 0, n = 0;
+  for (const [mx, my] of MARK) for (let r = 1; r < 6; r += 2) { const y = Math.round((my + (r - .5) * M / 6) * K); for (const yatay of [1, 0]) { const o = Math.round((yatay ? mx : my) * K), s = Math.round(((yatay ? my : mx) + (r - .5) * M / 6) * K); let lo = 255, hi = 0, dik = 0, e = 0; const al = i => d[(yatay ? s * w + o + i : (o + i) * w + s) * 4 + 1]; for (let i = -6; i < M * K + 6; i++) { const v = al(i); if (v < lo) lo = v; if (v > hi) hi = v; e = Math.abs(v - al(i - 2)); if (e > dik) dik = e; } if (hi - lo > 30) { t += dik / (hi - lo); n++; } } }
+  return n ? t / n : 0;
+}
 
 /* ---------- Renk okuma ---------- */
 const lin = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, LIN = Float64Array.from({ length: 256 }, (_, i) => lin(i)), cb = t => t > .008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
@@ -217,7 +243,7 @@ const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), fark = (a,
 function ort(im, x, y, w, h, maske) { let r = 0, g = 0, b = 0, n = 0; for (let Y = Math.round(y * K); Y < Math.round((y + h) * K); Y++) for (let X = Math.round(x * K); X < Math.round((x + w) * K); X++) { const i = Y * im.width + X; if (maske && maske[i]) continue; r += im.data[i * 4]; g += im.data[i * 4 + 1]; b += im.data[i * 4 + 2]; n++; } return n ? [r / n, g / n, b / n] : null; }
 /* Renk anahtarı: kutu boyanmamışsa hazır renk kullanılır */
 function anahtarOku(im, k) { return k.anahtar.map(([ad, renk], i) => { const r = LEJ(i), c = ort(im, r.x + 3, r.y + 3, r.w - 6, r.h - 6), l = lab(...c), boyali = Math.hypot(l[1], l[2]) > 12 || l[0] < 72; const s = boyali ? c : hex(renk); return { ad, rgb: s, lab: lab(...s), boyali }; }); }
-function renkNo(c, A) { const l = lab(...c), doy = Math.hypot(l[1], l[2]); if (doy < 9 && l[0] > 80) return 0; let b = 0, m = 1e9; A.forEach((a, i) => { const d = fark(l, a.lab); if (d < m) { m = d; b = i + 1; } }); return fark(l, [98, 0, 0]) < m * .55 ? 0 : b; }
+function renkNo(c, A) { const l = lab(...c), doy = Math.hypot(l[1], l[2]); if (doy < 9 && l[0] > GRI_) return 0; let b = 0, m = 1e9; A.forEach((a, i) => { const d = fark(l, a.lab); if (d < m) { m = d; b = i + 1; } }); return fark(l, [98, 0, 0]) < m * .55 ? 0 : b; }
 
 /* Çalışma alanındaki baskı çizgileri: okurken sayılmaz */
 const onbellek = new Map();
@@ -276,6 +302,7 @@ function yolBul({ z, dik, yat }) {   // enine arama: en kısa yol ve bakılan h�
 }
 function rayBul(im) {   // soldan sağa tek çizgi: her sütunda izin en uygun yeri
   const m = kalem(im), w = im.width, t = TREN, X = [], son = t.x1 - t.x0, ad = []; let y = null, bos = 0;
+  for (let y = Math.round(B.y * K), g = new Uint8Array(m.length), q = []; y < (B.y + B.h) * K; y++) for (let x = Math.round(B.x * K); x < (B.x + B.w) * K; x++) { const i = y * w + x; if (!m[i] || g[i]) continue; q.length = 0; q.push(i); g[i] = 1; for (let a = 0; a < q.length; a++) for (const v of [-w, 0, w]) for (const u of [-1, 0, 1]) { const z = q[a] + v + u; if (m[z] && !g[z]) { g[z] = 1; q.push(z); } } if (q.length < 18) for (const z of q) m[z] = 0; }   // tek tük noktalar çizgi sayılmaz
   for (let i = 0; i <= son; i++) { const px = Math.round((B.x + t.x0 + i) * K), l = [], var_ = v => { const a = Math.round((B.y + v) * K) * w + px; return m[a] || m[a - 1] || m[a + 1]; }; for (let v = 2; v < 142;) { if (var_(v)) { let u = v, son_ = v; while (u < 142 && u - son_ < 1.2) { if (var_(u)) son_ = u; u += .25; } l.push([v, son_]); v = u; } v += .25; } ad.push(l); }
   /* Her sütunda önceki parçaya en yakın parça: dik inen çizgi tek sütunda uzun bir parçadır, uçlarından ölçülür */
   for (let i = 0; i <= son; i++) { const o = y || [t.y0, t.y0]; let b = null, e = 1e9; for (const v of ad[i]) { const d = Math.max(0, v[0] - o[1], o[0] - v[1]); if (d < e) { e = d; b = v; } } if (b && (e < 10 + bos * 2 || !y)) { const on = y ? (y[0] + y[1]) / 2 : t.y0; y = b; bos = 0; X.push(b[1] - b[0] > 6 ? (Math.abs(b[0] - on) > Math.abs(b[1] - on) ? b[0] : b[1]) * .6 + (b[0] + b[1]) * .2 : (b[0] + b[1]) / 2); } else { bos++; X.push(null); } }
@@ -285,7 +312,7 @@ function rayBul(im) {   // soldan sağa tek çizgi: her sütunda izin en uygun y
 
 /* ---------- Kâğıdı okuma: konu türüne göre sahnenin kullanacağı veri ---------- */
 function kareOku(im, k, o) {
-  const z = o.z = IZ(k), mas = baski(k); o.hucre = []; o.renk = []; for (let j = 0; j < z.r; j++) for (let i = 0; i < z.c; i++) { const e = Math.min(z.w, z.h) * .16, x = B.x + z.x + i * z.w + e, y = B.y + z.y + j * z.h + e, w = z.w - 2 * e, h = z.h - 2 * e, oy = {}; let t = 0; for (let q = 0; q < 6; q++) for (let p = 0; p < 6; p++) { const c = ort(im, x + p * w / 6, y + q * h / 6, w / 6, h / 6, mas); if (!c) continue; t++; let s; if (o.anahtar) s = renkNo(c, o.anahtar); else { const l = lab(...c); s = Math.hypot(l[1], l[2]) > 9 || l[0] < 80 ? 1 : 0; } oy[s] = (oy[s] || 0) + 1; } const [s, c] = Object.entries(oy).sort((a, b) => b[1] - a[1])[0]; o.hucre.push(c > t * .4 ? +s : 0); o.renk.push(ort(im, x, y, w, h, mas) || [255, 255, 255]); } return z;
+  const z = o.z = IZ(k), mas = baski(k); o.hucre = []; o.renk = []; for (let j = 0; j < z.r; j++) for (let i = 0; i < z.c; i++) { const e = Math.min(z.w, z.h) * .16, x = B.x + z.x + i * z.w + e, y = B.y + z.y + j * z.h + e, w = z.w - 2 * e, h = z.h - 2 * e, oy = {}; let t = 0; for (let q = 0; q < 6; q++) for (let p = 0; p < 6; p++) { const c = ort(im, x + p * w / 6, y + q * h / 6, w / 6, h / 6, mas); if (!c) continue; t++; let s; if (o.anahtar) s = renkNo(c, o.anahtar); else { const l = lab(...c); s = Math.hypot(l[1], l[2]) > 9 || l[0] < GRI_ ? 1 : 0; } oy[s] = (oy[s] || 0) + 1; } const [s, c] = Object.entries(oy).sort((a, b) => b[1] - a[1])[0]; o.hucre.push(c > t * .4 ? +s : 0); o.renk.push(ort(im, x, y, w, h, mas) || [255, 255, 255]); } return z;
 }
 const sayiTR = n => n.toLocaleString('tr-TR', { maximumFractionDigits: 1 });
 async function oku(im, k) { OKUNAN = k; try { return await oku_(im, k); } finally { OKUNAN = null; } }
@@ -354,5 +381,5 @@ async function pdf(liste) {
   const x = len; put(`xref\n0 ${off.length}\n0000000000 65535 f \n` + off.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<</Size ${off.length}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`); return new Blob(parts, { type: 'application/pdf' });
 }
 const U = { B, K, INK, SOLUK, IZ, yazi, cizgi, izgara, isaretCiz, ort, lab, hex, renkNo, baski, resim, kalem, isaretOku, rayBul, kareOku, parcalar, bolgeler, bulanik, duvarlar, turkiye, TR, yukle, tuval, sayiTR, TRV: () => TRV };
-window.Kagit = { EK, U, KOK, fitH, PW, PH, B, K, TAKIM, takim, VAZO, KARO, MAH, TREN, ISARET, bul, duzelt, isikDuzelt, kimlikOku, oku, sayfa, sayfaTuval, ornek, pdf, hazirla, acinim, map, sayiTR };
+window.Kagit = { EK, U, KOK, fitH, PW, PH, B, K, TAKIM, takim, VAZO, KARO, MAH, TREN, ISARET, bul, duzelt, isikDuzelt, kimlikOku, netlik, oku, sayfa, sayfaTuval, ornek, pdf, hazirla, acinim, map, sayiTR };
 })();
