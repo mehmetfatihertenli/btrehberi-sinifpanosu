@@ -42,7 +42,7 @@ h1,h2{font-family:var(--baslik);font-weight:900;letter-spacing:-.025em;line-heig
 .ust{position:absolute;z-index:4;inset:0 0 auto;display:flex;align-items:center;gap:2rem;padding:1.3rem 2.4rem}
 .logo{display:flex;align-items:center;gap:.65rem;text-decoration:none;font:900 1.15rem/1 var(--baslik);letter-spacing:-.01em;white-space:nowrap;min-height:44px}.logo svg{width:2.2rem;height:2.2rem;flex:none}
 .siteler{margin-left:auto;display:flex;background:#fff;color:var(--murekkep);border-radius:4px 16px 4px 16px;padding:.3rem;box-shadow:0 1px 2px #0003,0 10px 30px #0f261f40}
-.siteler a{display:flex;align-items:center;min-height:44px;padding:0 .95rem;text-decoration:none;font-weight:600;font-size:.98rem;white-space:nowrap;border-radius:3px 12px 3px 12px;transition:background-color .12s}.siteler a:hover{background:#e6efe9}.siteler [aria-current]{background:var(--koyu)!important;color:#fff}
+.siteler a,#altac{display:flex;align-items:center;min-height:44px;padding:0 .95rem;text-decoration:none;font-weight:600;font-size:.98rem;white-space:nowrap;border-radius:3px 12px 3px 12px;transition:background-color .12s}.siteler a:hover,#altac:hover{background:#e6efe9}.siteler [aria-current]{background:var(--koyu)!important;color:#fff}
 .yt{display:flex;align-items:center;gap:.55rem;min-height:52px;padding:0 1.1rem;background:var(--koyu);color:#fff;font-weight:600;font-size:.98rem;text-decoration:none;border-radius:4px 16px 4px 16px;margin-left:-1.4rem;transition:background-color .12s}.yt:hover{background:#17332c}.yt svg{width:28px;height:20px;fill:var(--mercan)}.yt path{fill:#fff}
 .ana{display:inline-flex;align-items:center;min-height:50px;padding:0 1.5rem;font-weight:700;text-decoration:none;background:var(--mercan);color:#2a120a;border-radius:4px 14px 4px 14px;transition:background-color .12s,transform .12s}.ana:hover{background:var(--mercan2)}.ana:active{transform:scale(.98)}
 
@@ -108,7 +108,7 @@ main{background:var(--kagit);color:var(--murekkep)}main :focus-visible{outline-c
 @media(max-width:600px){#mesajform{grid-template-columns:1fr}.dogrula{grid-template-columns:1fr auto}.dogrula img{width:100%;object-fit:contain}.dogrula input{grid-column:1/-1}}
 
 .siteler .ev svg{display:block;width:1.45rem;height:1.45rem;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
-@media(max-width:1180px){.vitrin:before,.kahraman:before{background:linear-gradient(90deg,#24473ef2 0,#24473ee6 32%,#24473e00 62%)}.siteler a{padding:0 .7rem;font-size:.92rem}.ust{gap:1rem}.yt{margin-left:-.4rem;padding:0 .8rem}}
+@media(max-width:1180px){.vitrin:before,.kahraman:before{background:linear-gradient(90deg,#24473ef2 0,#24473ee6 32%,#24473e00 62%)}.siteler a,#altac{padding:0 .7rem;font-size:.92rem}.ust{gap:1rem}.yt{margin-left:-.4rem;padding:0 .8rem}}
 @media(max-width:999px),(max-aspect-ratio:1/1){
 .ust{padding:.4rem 1.1rem;flex-wrap:wrap;gap:6px;--u:min(1rem,4.3vw)}.ust .logo{font-size:calc(var(--u)*1.12);gap:.5em}.ust .logo svg{width:2em;height:2em}.ust .yt{font-size:var(--u);gap:.45em;white-space:nowrap}.ust{background:var(--koyu)}.vitrin #sahne{top:57px}#gezinti .ad{font-size:min(.75rem,3.4vw)!important}.kahraman #sahne{top:117px}.vitrin .siteler{display:none}.yt{margin:0 -.5rem 0 auto;min-height:44px;padding:0 8px}.siteler{order:3}
 .vitrin:before,.kahraman:before{background:linear-gradient(0deg,#24473e 0,#24473ee6 34%,#24473e00 58%)}
@@ -129,3 +129,5 @@ main{background:var(--kagit);color:var(--murekkep)}main :focus-visible{outline-c
 .vbas{padding:1.1rem 1.2rem 1.4rem}.liste{padding-top:2rem}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition-duration:.01ms!important;animation-duration:.01ms!important}#sahne.gec{animation-duration:.3s!important}}
+#altac{gap:.45rem}#altac svg{width:.75rem;height:.5rem;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .12s}#altac[aria-expanded=true] svg{transform:rotate(180deg)}
+#altmenu{position:fixed;z-index:20;min-width:13rem;padding:.3rem;background:#fff;color:var(--murekkep);border-radius:4px 16px 4px 16px;box-shadow:0 1px 2px #0003,0 10px 30px #0f261f59}#altmenu a{padding:0 .95rem;font-size:1rem}

@@ -4,7 +4,7 @@ import { kanalIstegi } from './kanal.js';
 export { Kanal, KanalSinir } from './kanal.js';
 export default {
   async fetch(istek, env, ctx) {
-    const u = new URL(istek.url); if (u.pathname === '/kagit-piyano/kanal') return kanalIstegi(istek, env, u);
+    const u = new URL(istek.url); if (u.pathname === '/kagit-piyano/kanal' || u.pathname === '/kagittan-3d/kanal') return kanalIstegi(istek, env, u);
     const d = Object.hasOwn(DOSYA, u.pathname) && DOSYA[u.pathname]; if (!d) return env.ASSETS.fetch(istek);
     if (istek.method !== 'GET' && istek.method !== 'HEAD') return new Response(null, { status: 405 });
     const headers = { 'Content-Type': 'application/vnd.debian.binary-package', 'Content-Length': String(d.boy), 'Content-Disposition': 'attachment; filename="' + u.pathname.split('/').pop() + '"', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=86400' };

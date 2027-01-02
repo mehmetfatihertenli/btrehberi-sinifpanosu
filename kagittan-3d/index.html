@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>btrehberilab / kâğıttan 3D'ye</title>
+<meta name="description" content="Öğrenci kâğıdı boyar, kamera okur, boyadığı şey akıllı tahtada üç boyutlu canlanır. 1. sınıftan 8. sınıfa ayrı programlar.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="ortak/stil.css">
+<link rel="stylesheet" href="ortak/giris.css">
+</head>
+<body class="menu giris">
+<header><div class="brand"><a href="https://btrehberilab.com.tr" target="_blank" rel="noopener">btrehberilab</a><span aria-hidden="true">/</span><h1>kâğıttan 3D'ye</h1></div><nav class="git"><a class="ana" href="#siniflar">Sınıflar</a><a class="ana" href="#ara">Konu ara</a><a class="ana" href="#tripod">Telefon tripodu</a></nav></header>
+<main>
+<div class="tanit">
+  <div class="soz"><h2>Kâğıdı boya, tahtada 3D&nbsp;olsun</h2><p>Öğrenci çıktıyı boyar, kamera kâğıdı okur. Boyadığı şey akıllı tahtada üç boyutlu canlanır.</p><a class="basla" href="#siniflar">Sınıfını seç</a></div>
+  <div class="gosteri">
+    <div class="sahne" id="sahne" data-adim="0">
+      <div id="uc"></div><img id="yedek" alt="" hidden>
+      <div class="yaprak" aria-hidden="true"><div id="bos"></div><div id="boyali"></div><svg class="kalem" viewBox="0 0 60 130"><path d="M14 40 30 4l16 36z" fill="#f6d7a7"/><path d="M24 17 30 4l6 13z" fill="#d9283f"/><path d="M14 40h32v82H14z" fill="#d9283f"/><path d="M14 54h32M14 108h32" /><path d="M14 40 30 4l16 36v82H14z" fill="none"/></svg></div>
+      <div class="vizor" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+      <button id="dur" type="button">Durdur</button>
+    </div>
+    <div class="ornekler" id="ornekler" role="group" aria-label="Örnek konu"></div>
+  </div>
+  <ol class="adimlar" id="adimlar">
+    <li><button type="button"><b>Çıktıyı al</b><span>Konuyu seç, A4 kâğıdı yazdır.</span></button></li>
+    <li><button type="button"><b>Boyat</b><span>Öğrenci kendi kalemleriyle boyar ya da çizer.</span></button></li>
+    <li><button type="button"><b>Kameraya göster</b><span>Bilgisayarın ya da telefonun kamerası okur.</span></button></li>
+    <li><button type="button"><b>Tahtada izle</b><span>Çizim canlanır, döndürüp incelersiniz.</span></button></li>
+  </ol>
+</div>
+
+<section class="bolum" id="siniflar"><h2 class="buyuk">Kaçıncı sınıf?</h2>
+<h3>İlkokul</h3><div class="sinifL" id="ilk"></div>
+<h3>Ortaokul</h3><div class="sinifL" id="orta"></div></section>
+
+<section class="bolum" id="ara"><h2 class="buyuk">Konu ara</h2>
+<div class="arama"><label>Konu adı<input id="q" type="search" placeholder="Örneğin: mevsim, hücre, kroki" autocomplete="off"></label><label>Ders<select id="dersS"><option value="">Bütün dersler</option></select></label></div>
+<p class="sayi" id="sayi" aria-live="polite"></p><div class="konular" id="bulunan"></div></section>
+
+<section class="bolum" id="gerek"><h2 class="buyuk">Derse girmeden önce</h2>
+<dl><div><dt>Yazıcı</dt><dd>A4 kâğıt, yatay ve "gerçek boyut" seçili.</dd></div><div><dt>Kuru boya ya da keçeli kalem</dt><dd>Koyu ve canlı renkler daha kolay okunur.</dd></div><div><dt>Kamera</dt><dd>Bilgisayarın kamerası yeter. Yoksa telefonu kodla bağlarsın ya da kâğıdın fotoğrafını seçersin. Telefonu <a href="#tripod">tripoda</a> koyabilirsin.</dd></div><div><dt>Akıllı tahta ya da projeksiyon</dt><dd>Program tarayıcıda açılır, kurulum istemez.</dd></div></dl></section>
+<section class="bolum" id="tripod"><h2 class="buyuk">Telefonun için tripod</h2>
+<div class="tripod">
+  <img src="tripod/telefonlu.webp" width="900" height="900" loading="lazy" alt="Üç ayaklı mavi tripodda duran telefon">
+  <div class="anlat">
+    <p class="giris-yazi">Telefonu kamera yapınca elde tutman gerekmez. Bu tripodu 3D yazıcıda basıp kurarsın, telefon kâğıda bakarak sabit durur. Dosyalar ücretsiz.</p>
+    <a class="basla" href="tripod/btrehberilab-tripod.zip" download>Tripodu indir</a><p class="dosya">STL dosyaları, zip, 2,3 MB</p>
+    <h3>Nasıl kullanılır?</h3>
+    <ol><li>Sınıfının sayfasında bir konu aç, tahtada "Telefonu kamera yap"a bas ve karekodu telefonla okut.</li><li>Telefonu tutucuya koy, arkadaki turuncu topuzu hafifçe sık.</li><li>Kâğıdı arka kameranın önüne koy. Yan vidaları gevşetip telefonu kâğıda doğru eğ, sonra sık.</li><li>Kâğıdın dört köşesi de ekranda görününce bırak, kâğıdı kendisi okur.</li></ol>
+  </div>
+  <figure><img src="tripod/parcalar.webp" width="900" height="675" loading="lazy" alt="Baskı için yan yana dizilmiş tripod parçaları"><figcaption><h3>Basarken</h3><ul><li>"tum_parcalar_tabla" dosyasında bütün parçalar tek tablada. 203 × 190 mm yer kaplar.</li><li>Tablan küçükse parçaları ayrı ayrı bas. Kaç tane gerektiği dosya adında yazar.</li><li>Ölçüyü değiştirme, vidalar uymaz. Parçalar desteksiz basılacak şekilde çizildi.</li><li>PLA ile en çok 160 gram gider.</li></ul></figcaption></figure>
+  <figure><img src="tripod/montaj.webp" width="900" height="675" loading="lazy" alt="Tripod parçalarının takılacağı yerler"><figcaption><h3>Kurarken</h3><ol><li>Üç bacağı göbeğe uzun vidalarla tak.</li><li>Çatalı göbeğin üstüne orta vidayla bağla.</li><li>Telefon tutucuyu iki kısa vidayla çatala tak.</li></ol><p>74 mm genişlikte, 9 mm kalınlıkta telefona göre çizildi. 84 mm'den geniş telefon sığmaz.</p></figcaption></figure>
+</div></section>
+<a class="site" href="https://btrehberilab.com.tr" target="_blank" rel="noopener">btrehberilab.com.tr</a>
+</main>
+<script src="ortak/konular.js"></script>
+<script src="ortak/kagit.js"></script>
+<script src="ortak/kagit2.js"></script>
+<script src="ortak/kagit3.js"></script>
+<script src="ortak/kagit4.js"></script>
+<script src="ortak/kagit5.js"></script>
+<script src="ortak/kagit6.js"></script>
+<script src="ortak/kagit7.js"></script>
+<script src="ortak/sinif1.js"></script>
+<script src="ortak/sinif2.js"></script>
+<script src="ortak/sinif3.js"></script>
+<script src="ortak/sinif4.js"></script>
+<script src="ortak/sinif5.js"></script>
+<script src="ortak/sinif6.js"></script>
+<script src="ortak/sinif7.js"></script>
+<script src="ortak/sinif8.js"></script>
+<script src="ortak/giris.js"></script>
+</body>
+</html>

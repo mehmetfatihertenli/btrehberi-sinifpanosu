@@ -5,12 +5,24 @@
   "main": "sunucu.js",
   "durable_objects": {
     "bindings": [
-      { "name": "KANAL", "class_name": "Kanal" },
-      { "name": "KANAL_SINIR", "class_name": "KanalSinir" }
+      {
+        "name": "KANAL",
+        "class_name": "Kanal"
+      },
+      {
+        "name": "KANAL_SINIR",
+        "class_name": "KanalSinir"
+      }
     ]
   },
   "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["Kanal", "KanalSinir"] }
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "Kanal",
+        "KanalSinir"
+      ]
+    }
   ],
   "assets": {
     "directory": "./",
@@ -18,7 +30,8 @@
     "binding": "ASSETS",
     "run_worker_first": [
       "/indir/*.deb",
-      "/kagit-piyano/kanal"
+      "/kagit-piyano/kanal",
+      "/kagittan-3d/kanal"
     ]
   },
   "routes": [
